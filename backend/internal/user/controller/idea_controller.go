@@ -8,7 +8,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
-	"backend/internal/user/middleware"
+	"backend/config"
+	apperrors "backend/internal/common-pkg/errors"
 	"backend/internal/user/service"
 )
 
@@ -20,12 +21,6 @@ func NewIdeaController(ideaService *service.IdeaService) *IdeaController {
 	return &IdeaController{ideaService: ideaService}
 }
 
-type createIdeaRequest struct {
-	Title       string   `json:"title"`
-	Description string   `json:"description"`
-	Tags        []string `json:"tags"`
-}
-
 func (ctrl *IdeaController) ListAll(c *gin.Context) {
 	page, pageSize := parsePagination(c)
 
@@ -35,27 +30,22 @@ func (ctrl *IdeaController) ListAll(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"ideas":     ideas,
-		"total":     total,
-		"page":      page,
-		"page_size": pageSize,
-	})
+	c.JSON(http.StatusOK, toIdeaListResponse(ideas, total, page, pageSize))
 }
 
 func (ctrl *IdeaController) Create(c *gin.Context) {
-	var req createIdeaRequest
+	var req CreateIdeaRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
 		return
 	}
 
-	userID, _ := c.Get(middleware.ContextUserIDKey)
+	userID, _ := c.Get(config.ContextUserIDKey)
 	uid := userID.(uuid.UUID)
 
 	idea, err := ctrl.ideaService.Create(c.Request.Context(), uid, req.Title, req.Description, req.Tags)
 	if err != nil {
-		if errors.Is(err, service.ErrInvalidInput) {
+		if errors.Is(err, apperrors.ErrInvalidInput) {
 			c.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
 		} else {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create idea"})
@@ -63,24 +53,24 @@ func (ctrl *IdeaController) Create(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{"idea": idea})
+	c.JSON(http.StatusCreated, gin.H{"idea": toIdeaResponse(idea)})
 }
 
 func (ctrl *IdeaController) GetByID(c *gin.Context) {
 	idea, err := ctrl.ideaService.GetByID(c.Request.Context(), c.Param("id"))
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "idea not found"})
+		c.JSON(http.StatusNotFound, gin.H{"error": apperrors.ErrIdeaNotFound.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"idea": idea})
+	c.JSON(http.StatusOK, gin.H{"idea": toIdeaResponse(idea)})
 }
 
 func (ctrl *IdeaController) Delete(c *gin.Context) {
-	userID, _ := c.Get(middleware.ContextUserIDKey)
+	userID, _ := c.Get(config.ContextUserIDKey)
 	uid := userID.(uuid.UUID)
 
 	if err := ctrl.ideaService.Delete(c.Request.Context(), c.Param("id"), uid); err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "idea not found or not yours"})
+		c.JSON(http.StatusNotFound, gin.H{"error": apperrors.ErrNotOwner.Error()})
 		return
 	}
 
@@ -88,7 +78,7 @@ func (ctrl *IdeaController) Delete(c *gin.Context) {
 }
 
 func (ctrl *IdeaController) MyIdeas(c *gin.Context) {
-	userID, _ := c.Get(middleware.ContextUserIDKey)
+	userID, _ := c.Get(config.ContextUserIDKey)
 	uid := userID.(uuid.UUID)
 
 	page, pageSize := parsePagination(c)
@@ -99,12 +89,7 @@ func (ctrl *IdeaController) MyIdeas(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"ideas":     ideas,
-		"total":     total,
-		"page":      page,
-		"page_size": pageSize,
-	})
+	c.JSON(http.StatusOK, toIdeaListResponse(ideas, total, page, pageSize))
 }
 
 func parsePagination(c *gin.Context) (page, pageSize int) {

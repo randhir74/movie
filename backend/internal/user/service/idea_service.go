@@ -6,13 +6,9 @@ import (
 
 	"github.com/google/uuid"
 
+	apperrors "backend/internal/common-pkg/errors"
 	"backend/internal/user/models"
 	"backend/internal/user/repository"
-)
-
-var (
-	ErrIdeaNotFound = fmt.Errorf("idea not found")
-	ErrNotOwner     = fmt.Errorf("idea not found or not yours")
 )
 
 type IdeaService struct {
@@ -29,7 +25,7 @@ func (s *IdeaService) ListAll(ctx context.Context, page, pageSize int) ([]models
 
 func (s *IdeaService) Create(ctx context.Context, userID uuid.UUID, title, description string, tags []string) (*models.Idea, error) {
 	if title == "" {
-		return nil, fmt.Errorf("%w: title is required", ErrInvalidInput)
+		return nil, fmt.Errorf("%w: title is required", apperrors.ErrInvalidInput)
 	}
 	return s.ideaRepo.Create(ctx, userID, title, description, tags)
 }
@@ -37,14 +33,14 @@ func (s *IdeaService) Create(ctx context.Context, userID uuid.UUID, title, descr
 func (s *IdeaService) GetByID(ctx context.Context, id string) (*models.Idea, error) {
 	idea, err := s.ideaRepo.FindByID(ctx, id)
 	if err != nil {
-		return nil, ErrIdeaNotFound
+		return nil, apperrors.ErrIdeaNotFound
 	}
 	return idea, nil
 }
 
 func (s *IdeaService) Delete(ctx context.Context, id string, userID uuid.UUID) error {
 	if err := s.ideaRepo.DeleteByIDAndUserID(ctx, id, userID); err != nil {
-		return ErrNotOwner
+		return apperrors.ErrNotOwner
 	}
 	return nil
 }
