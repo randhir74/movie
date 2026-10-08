@@ -1,0 +1,136 @@
+package main
+
+import (
+	"context"
+	"log"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/joho/godotenv"
+
+	"backend/config"
+	pgclient "backend/internal/common-pkg/postgres"
+	rdclient "backend/internal/common-pkg/redis"
+	"backend/internal/user/controller"
+	"backend/internal/user/middleware"
+	"backend/internal/user/models"
+	"backend/internal/user/repository"
+	"backend/internal/user/service"
+	"backend/internal/user/pkg/postgres_client/primary"
+)
+
+// projectRoot walks up from CWD until it finds go.mod, returning that directory.
+// Returns "" if not found (e.g. deployed binary with no source tree).
+func projectRoot() string {
+	dir, _ := os.Getwd()
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
+			return dir
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return ""
+		}
+		dir = parent
+	}
+}
+
+func main() {
+	// Find the project root and load .env from there so paths resolve correctly
+	// regardless of which directory the process is started from.
+	if root := projectRoot(); root != "" {
+		_ = godotenv.Load(filepath.Join(root, ".env"))
+
+		// Make CONFIG_PATH absolute so viper finds the YAML files from any CWD.
+		if cp := os.Getenv("CONFIG_PATH"); cp != "" && !filepath.IsAbs(cp) {
+			_ = os.Setenv("CONFIG_PATH", filepath.Join(root, cp))
+		}
+	}
+
+	cfg, err := config.SetupConfig()
+	if err != nil {
+		log.Fatalf("config error: %v", err)
+	}
+
+	if cfg.Server.Env == config.Prod {
+		gin.SetMode(gin.ReleaseMode)
+	}
+
+	// Connect PostgreSQL
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	pgConfig, err := postgres_client.ConvertPostgresConfig(cfg.Database)
+	if err != nil {
+		log.Fatalf("postgres config error: %v", err)
+	}
+
+	pg, err := pgclient.GetPostgresClient(ctx, pgConfig)
+	if err != nil {
+		log.Fatalf("postgres error: %v", err)
+	}
+
+	db := pg.DB()
+
+	if err := db.AutoMigrate(&models.User{}, &models.Idea{}); err != nil {
+		log.Fatalf("migration error: %v", err)
+	}
+
+	// Connect Redis
+	rc, err := rdclient.NewClient(rdclient.Config{
+		Host:     cfg.Redis.Host,
+		Port:     cfg.Redis.Port,
+		Password: cfg.Redis.Password,
+		DB:       cfg.Redis.DB,
+	})
+	if err != nil {
+		log.Fatalf("redis error: %v", err)
+	}
+	defer rc.Close()
+
+	// Repositories
+	userRepo := repository.NewUserRepository(db)
+	ideaRepo := repository.NewIdeaRepository(db)
+
+	// Services
+	authSvc := service.NewAuthService(userRepo, rc)
+	ideaSvc := service.NewIdeaService(ideaRepo)
+
+	// Controllers
+	authCtrl := controller.NewAuthController(authSvc)
+	ideaCtrl := controller.NewIdeaController(ideaSvc)
+
+	// Auth middleware
+	authMiddleware := middleware.RequireAuth(rc, userRepo)
+
+	// Router
+	r := gin.Default()
+
+	api := r.Group("/api")
+	{
+		auth := api.Group("/auth")
+		{
+			auth.POST("/signup", authCtrl.Signup)
+			auth.POST("/signin", authCtrl.Signin)
+			auth.POST("/signout", authMiddleware, authCtrl.Signout)
+			auth.GET("/me", authMiddleware, authCtrl.GetMe)
+		}
+
+		ideas := api.Group("/ideas")
+		{
+			ideas.GET("", ideaCtrl.ListAll)
+			// /my must be registered before /:id
+			ideas.GET("/my", authMiddleware, ideaCtrl.MyIdeas)
+			ideas.GET("/:id", ideaCtrl.GetByID)
+			ideas.POST("", authMiddleware, ideaCtrl.Create)
+			ideas.DELETE("/:id", authMiddleware, ideaCtrl.Delete)
+		}
+	}
+
+	log.Printf("starting server on :%s (env: %s)", cfg.Server.Port, cfg.Server.Env)
+	if err := r.Run(":" + cfg.Server.Port); err != nil {
+		log.Fatalf("server error: %v", err)
+	}
+}

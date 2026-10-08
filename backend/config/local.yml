@@ -1,0 +1,28 @@
+server:
+  port: "8080"
+  env: "local"
+
+host:
+  ip: "127.0.0.1"
+  port: "8080"
+  type: "local"
+
+database:
+  postgres:
+    source:
+      host: localhost
+      port: 5432
+      user: postgres
+      password: RandhirDtu@1234#
+      dbname: randhir.k
+    max_idle_conns: 3
+    max_open_conns: 5
+    conn_max_lifetime_secs: 3600
+    retry_attempts: 3
+    retry_delay: 2
+
+redis:
+  host: localhost
+  port: 6379
+  password: 
+  db: 0

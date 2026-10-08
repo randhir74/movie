@@ -1,0 +1,28 @@
+server:
+  port: $SERVER_PORT
+  env: "prod"
+
+host:
+  ip: $HOST_IP
+  port: $HOST_PORT
+  type: "prod"
+
+database:
+  postgres:
+    source:
+      host: $POSTGRES_HOST
+      port: $POSTGRES_PORT
+      user: $POSTGRES_USER
+      password: $POSTGRES_PASSWORD
+      dbname: $POSTGRES_DB
+    max_idle_conns: $POSTGRES_MAX_IDLE_CONNS
+    max_open_conns: $POSTGRES_MAX_OPEN_CONNS
+    conn_max_lifetime_secs: $POSTGRES_CONN_MAX_LIFETIME_SECS
+    retry_attempts: $POSTGRES_RETRY_ATTEMPTS
+    retry_delay: $POSTGRES_RETRY_DELAY_SECS
+
+redis:
+  host: $REDIS_HOST
+  port: $REDIS_PORT
+  password: $REDIS_PASSWORD
+  db: $REDIS_DB
