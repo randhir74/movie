@@ -6,26 +6,20 @@ import (
 	"github.com/gin-gonic/gin"
 	goredis "github.com/redis/go-redis/v9"
 
+	"backend/config"
 	redisclient "backend/internal/common-pkg/redis"
 	"backend/internal/user/repository"
 )
 
-const (
-	SessionCookieName = "session_id"
-	ContextUserIDKey  = "userID"
-	ContextUserKey    = "user"
-)
-
 func RequireAuth(rc *redisclient.Client, userRepo *repository.UserRepository) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		sessionID, err := c.Cookie(SessionCookieName)
+		sessionID, err := c.Cookie(config.SessionCookieName)
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "missing session"})
 			return
 		}
 
-		redisKey := "session:" + sessionID
-		userIDStr, err := rc.Get(c.Request.Context(), redisKey)
+		userIDStr, err := rc.Get(c.Request.Context(), config.SessionKeyPrefix+sessionID)
 		if err == goredis.Nil {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "session expired or invalid"})
 			return
@@ -41,8 +35,8 @@ func RequireAuth(rc *redisclient.Client, userRepo *repository.UserRepository) gi
 			return
 		}
 
-		c.Set(ContextUserIDKey, user.ID)
-		c.Set(ContextUserKey, user)
+		c.Set(config.ContextUserIDKey, user.ID)
+		c.Set(config.ContextUserKey, user)
 		c.Next()
 	}
 }

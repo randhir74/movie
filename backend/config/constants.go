@@ -1,7 +1,9 @@
 package config
 
+import "time"
+
 const (
-	// Environment variables keys
+	// Environment variable keys
 	EnvKeyHostType = "HOST_TYPE"
 
 	// Environment types
@@ -14,4 +16,13 @@ const (
 	ConfigType  = "yml"
 	DefaultEnv  = Local
 	EmptyString = ""
+
+	// Session
+	SessionCookieName = "session_id"
+	SessionKeyPrefix  = "session:"
+	SessionTTL        = 7 * 24 * time.Hour
+
+	// Context keys
+	ContextUserIDKey = "userID"
+	ContextUserKey   = "user"
 )
