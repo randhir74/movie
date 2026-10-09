@@ -6,9 +6,9 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"golang.org/x/crypto/bcrypt"
 
 	"backend/config"
+	"backend/internal/common-pkg/crypto"
 	apperrors "backend/internal/common-pkg/errors"
 	redisclient "backend/internal/common-pkg/redis"
 	"backend/internal/user/models"
@@ -55,7 +55,7 @@ func (s *AuthService) Signin(ctx context.Context, email, password string) (strin
 		return "", nil, apperrors.ErrInvalidCredentials
 	}
 
-	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)); err != nil {
+	if !crypto.CheckPassword(password, user.PasswordHash) {
 		return "", nil, apperrors.ErrInvalidCredentials
 	}
 
@@ -69,6 +69,28 @@ func (s *AuthService) Signin(ctx context.Context, email, password string) (strin
 
 func (s *AuthService) Signout(ctx context.Context, sessionID string) error {
 	return s.redisClient.Del(ctx, config.SessionKeyPrefix+sessionID)
+}
+
+func (s *AuthService) SendOTP(ctx context.Context, target string) error {
+	otpKey := config.OTPKeyPrefix + ":" + target
+	if err := s.redisClient.Set(ctx, otpKey, config.DefaultOTP, config.OTPTTL); err != nil {
+		return fmt.Errorf("failed to send otp: %w", err)
+	}
+	// TODO: dispatch OTP based on target type (email → email provider, phone → SMS provider)
+	return nil
+}
+
+func (s *AuthService) VerifyOTP(ctx context.Context, target, otp string) error {
+	otpKey := config.OTPKeyPrefix + ":" + target
+	value, err := s.redisClient.Get(ctx, otpKey)
+	if err != nil {
+		return apperrors.ErrInvalidOTP
+	}
+	if value != otp {
+		return apperrors.ErrInvalidOTP
+	}
+	_ = s.redisClient.Del(ctx, otpKey)
+	return nil
 }
 
 func (s *AuthService) SessionTTLSeconds() int {

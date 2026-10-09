@@ -5,9 +5,9 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 
+	"backend/internal/common-pkg/crypto"
 	"backend/internal/user/models"
 )
 
@@ -20,7 +20,7 @@ func NewUserRepository(db *gorm.DB) *UserRepository {
 }
 
 func (r *UserRepository) CreateUser(ctx context.Context, name, email, plainPassword string) (*models.User, error) {
-	hash, err := bcrypt.GenerateFromPassword([]byte(plainPassword), 12)
+	hash, err := crypto.HashPassword(plainPassword)
 	if err != nil {
 		return nil, fmt.Errorf("failed to hash password: %w", err)
 	}
@@ -29,7 +29,7 @@ func (r *UserRepository) CreateUser(ctx context.Context, name, email, plainPassw
 		ID:           uuid.New(),
 		Name:         name,
 		Email:        email,
-		PasswordHash: string(hash),
+		PasswordHash: hash,
 	}
 
 	if err := r.db.WithContext(ctx).Create(user).Error; err != nil {

@@ -25,4 +25,7 @@ const (
 	// Context keys
 	ContextUserIDKey = "userID"
 	ContextUserKey   = "user"
+	OTPKeyPrefix     = "otp"
+	OTPTTL           = 10 * time.Minute
+	DefaultOTP       = "123456"
 )

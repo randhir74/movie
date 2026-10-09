@@ -88,3 +88,37 @@ func (ctrl *AuthController) GetMe(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"user": toUserResponse(user.(* models.User))})
 }
+
+func (ctrl *AuthController) SendOTP(c *gin.Context) {
+	var req SendOTPRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
+		return
+	}
+
+	if err := ctrl.authService.SendOTP(c.Request.Context(), req.Target); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to send otp"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "otp sent successfully"})
+}
+
+func (ctrl *AuthController) VerifyOTP(c *gin.Context) {
+	var req VerifyOTPRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
+		return
+	}
+
+	if err := ctrl.authService.VerifyOTP(c.Request.Context(), req.Target, req.OTP); err != nil {
+		if errors.Is(err, apperrors.ErrInvalidOTP) {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": apperrors.ErrInvalidOTP.Error()})
+		} else {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to verify otp"})
+		}
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "otp verified successfully"})
+}

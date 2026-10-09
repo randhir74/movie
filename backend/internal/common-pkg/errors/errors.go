@@ -11,4 +11,5 @@ var (
 	// Idea errors
 	ErrIdeaNotFound = errors.New("idea not found")
 	ErrNotOwner     = errors.New("idea not found or not yours")
+	ErrInvalidOTP   = errors.New("invalid otp")
 )

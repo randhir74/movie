@@ -116,6 +116,8 @@ func main() {
 			auth.POST("/signin", authCtrl.Signin)
 			auth.POST("/signout", authMiddleware, authCtrl.Signout)
 			auth.GET("/me", authMiddleware, authCtrl.GetMe)
+			auth.POST("/otp/send", authCtrl.SendOTP)
+			auth.POST("/otp/verify", authCtrl.VerifyOTP)
 		}
 
 		ideas := api.Group("/ideas")
