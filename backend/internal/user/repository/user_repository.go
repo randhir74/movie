@@ -19,17 +19,17 @@ func NewUserRepository(db *gorm.DB) *UserRepository {
 	return &UserRepository{db: db}
 }
 
-func (r *UserRepository) CreateUser(ctx context.Context, name, email, plainPassword string) (*models.User, error) {
-	hash, err := crypto.HashPassword(plainPassword)
+func (r *UserRepository) CreateUser(ctx context.Context, firstName, lastName, contact, password string, isPhone bool) (*models.User, error) {
+	hash, err := crypto.HashPassword(password)
 	if err != nil {
 		return nil, fmt.Errorf("failed to hash password: %w", err)
 	}
 
-	user := &models.User{
-		ID:           uuid.New(),
-		Name:         name,
-		Email:        email,
-		PasswordHash: hash,
+	user := &models.User{ID: uuid.New(), FirstName: firstName, LastName: lastName, PasswordHash: hash}
+	if isPhone {
+		user.PhoneNumber = contact
+	} else {
+		user.Email = contact
 	}
 
 	if err := r.db.WithContext(ctx).Create(user).Error; err != nil {

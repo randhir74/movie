@@ -21,7 +21,7 @@ func NewAuthController(authService *service.AuthService) *AuthController {
 }
 
 func toUserResponse(u *models.User) UserResponse {
-	return UserResponse{ID: u.ID, Name: u.Name, Email: u.Email, CreatedAt: u.CreatedAt}
+	return UserResponse{ID: u.ID, FirstName: u.FirstName, LastName: u.LastName, Email: u.Email, CreatedAt: u.CreatedAt}
 }
 
 func (ctrl *AuthController) Signup(c *gin.Context) {
@@ -31,11 +31,13 @@ func (ctrl *AuthController) Signup(c *gin.Context) {
 		return
 	}
 
-	user, err := ctrl.authService.Signup(c.Request.Context(), req.Name, req.Email, req.Password)
+	user, err := ctrl.authService.Signup(c.Request.Context(), req.SignupSessionID, req.FirstName, req.LastName, req.Password)
 	if err != nil {
 		switch {
-		case errors.Is(err, apperrors.ErrEmailInUse):
-			c.JSON(http.StatusConflict, gin.H{"error": apperrors.ErrEmailInUse.Error()})
+		case errors.Is(err, apperrors.ErrSignupSessionNotFound):
+			c.JSON(http.StatusUnauthorized, gin.H{"error": apperrors.ErrSignupSessionNotFound.Error()})
+		case errors.Is(err, apperrors.ErrContactInUse):
+			c.JSON(http.StatusConflict, gin.H{"error": apperrors.ErrContactInUse.Error()})
 		case errors.Is(err, apperrors.ErrInvalidInput):
 			c.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
 		default:
@@ -86,7 +88,7 @@ func (ctrl *AuthController) GetMe(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "not authenticated"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"user": toUserResponse(user.(* models.User))})
+	c.JSON(http.StatusOK, gin.H{"user": toUserResponse(user.(*models.User))})
 }
 
 func (ctrl *AuthController) SendOTP(c *gin.Context) {
@@ -96,8 +98,12 @@ func (ctrl *AuthController) SendOTP(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.authService.SendOTP(c.Request.Context(), req.Target); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to send otp"})
+	if err := ctrl.authService.SendOTP(c.Request.Context(), req.Email, req.PhoneNumber); err != nil {
+		if errors.Is(err, apperrors.ErrInvalidInput) {
+			c.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
+		} else {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to send otp"})
+		}
 		return
 	}
 
@@ -111,14 +117,18 @@ func (ctrl *AuthController) VerifyOTP(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.authService.VerifyOTP(c.Request.Context(), req.Target, req.OTP); err != nil {
-		if errors.Is(err, apperrors.ErrInvalidOTP) {
+	signupSessionID, err := ctrl.authService.VerifyOTP(c.Request.Context(), req.Email, req.PhoneNumber, req.OTP)
+	if err != nil {
+		switch {
+		case errors.Is(err, apperrors.ErrInvalidOTP):
 			c.JSON(http.StatusUnauthorized, gin.H{"error": apperrors.ErrInvalidOTP.Error()})
-		} else {
+		case errors.Is(err, apperrors.ErrInvalidInput):
+			c.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
+		default:
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to verify otp"})
 		}
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "otp verified successfully"})
+	c.JSON(http.StatusOK, VerifyOTPResponse{SignupSessionID: signupSessionID})
 }

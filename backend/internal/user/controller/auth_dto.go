@@ -7,9 +7,10 @@ import (
 )
 
 type SignupRequest struct {
-	Name     string `json:"name"`
-	Email    string `json:"email"`
-	Password string `json:"password"`
+	SignupSessionID string `json:"signup_session_id"`
+	FirstName       string `json:"first_name"`
+	LastName        string `json:"last_name"`
+	Password        string `json:"password"`
 }
 
 type SigninRequest struct {
@@ -18,17 +19,24 @@ type SigninRequest struct {
 }
 
 type SendOTPRequest struct {
-	Target string `json:"target"` // email address or phone number
+	Email       string `json:"email"`
+	PhoneNumber string `json:"phone_number"`
 }
 
 type VerifyOTPRequest struct {
-	Target string `json:"target"` // must match the value used in SendOTP
-	OTP    string `json:"otp"`
+	Email       string `json:"email"`
+	PhoneNumber string `json:"phone_number"`
+	OTP         string `json:"otp"`
+}
+
+type VerifyOTPResponse struct {
+	SignupSessionID string `json:"signup_session_id"`
 }
 
 type UserResponse struct {
 	ID        uuid.UUID `json:"id"`
-	Name      string    `json:"name"`
+	FirstName string    `json:"first_name"`
+	LastName  string    `json:"last_name"`
 	Email     string    `json:"email"`
 	CreatedAt time.Time `json:"created_at"`
 }

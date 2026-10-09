@@ -24,28 +24,37 @@ func NewAuthService(userRepo *repository.UserRepository, redisClient *redisclien
 	return &AuthService{userRepo: userRepo, redisClient: redisClient}
 }
 
-func (s *AuthService) Signup(ctx context.Context, name, email, password string) (*models.User, error) {
-	name = strings.TrimSpace(name)
-	email = strings.TrimSpace(email)
-
-	if name == "" {
-		return nil, fmt.Errorf("%w: name is required", apperrors.ErrInvalidInput)
+func (s *AuthService) Signup(ctx context.Context, signupSessionID, firstName, lastName, password string) (*models.User, error) {
+	firstName = strings.TrimSpace(firstName)
+	lastName = strings.TrimSpace(lastName)
+	if firstName == "" {
+		return nil, fmt.Errorf("%w: first name is required", apperrors.ErrInvalidInput)
 	}
-	if !strings.Contains(email, "@") {
-		return nil, fmt.Errorf("%w: invalid email", apperrors.ErrInvalidInput)
+	if lastName == "" {
+		return nil, fmt.Errorf("%w: last name is required", apperrors.ErrInvalidInput)
 	}
 	if len(password) < 8 {
 		return nil, fmt.Errorf("%w: password must be at least 8 characters", apperrors.ErrInvalidInput)
 	}
 
-	user, err := s.userRepo.CreateUser(ctx, name, email, password)
+	// Resolve the verified contact from the signup session
+	sessionKey := config.SignupSessionKeyPrefix + signupSessionID
+	contact, err := s.redisClient.Get(ctx, sessionKey)
+	if err != nil {
+		return nil, apperrors.ErrSignupSessionNotFound
+	}
+
+	isPhone := !strings.Contains(contact, "@")
+
+	user, err := s.userRepo.CreateUser(ctx, firstName, lastName, contact, password, isPhone)
 	if err != nil {
 		if strings.Contains(err.Error(), "duplicate") || strings.Contains(err.Error(), "unique") {
-			return nil, apperrors.ErrEmailInUse
+			return nil, apperrors.ErrContactInUse
 		}
 		return nil, fmt.Errorf("failed to create user: %w", err)
 	}
 
+	_ = s.redisClient.Del(ctx, sessionKey)
 	return user, nil
 }
 
@@ -71,7 +80,12 @@ func (s *AuthService) Signout(ctx context.Context, sessionID string) error {
 	return s.redisClient.Del(ctx, config.SessionKeyPrefix+sessionID)
 }
 
-func (s *AuthService) SendOTP(ctx context.Context, target string) error {
+func (s *AuthService) SendOTP(ctx context.Context, email, phone string) error {
+	target := resolveTarget(email, phone)
+	if target == "" {
+		return fmt.Errorf("%w: email or phone number is required", apperrors.ErrInvalidInput)
+	}
+
 	otpKey := config.OTPKeyPrefix + ":" + target
 	if err := s.redisClient.Set(ctx, otpKey, config.DefaultOTP, config.OTPTTL); err != nil {
 		return fmt.Errorf("failed to send otp: %w", err)
@@ -80,17 +94,35 @@ func (s *AuthService) SendOTP(ctx context.Context, target string) error {
 	return nil
 }
 
-func (s *AuthService) VerifyOTP(ctx context.Context, target, otp string) error {
+func (s *AuthService) VerifyOTP(ctx context.Context, email, phone, otp string) (string, error) {
+	target := resolveTarget(email, phone)
+	if target == "" {
+		return "", fmt.Errorf("%w: email or phone number is required", apperrors.ErrInvalidInput)
+	}
+
 	otpKey := config.OTPKeyPrefix + ":" + target
 	value, err := s.redisClient.Get(ctx, otpKey)
-	if err != nil {
-		return apperrors.ErrInvalidOTP
-	}
-	if value != otp {
-		return apperrors.ErrInvalidOTP
+	if err != nil || value != otp {
+		return "", apperrors.ErrInvalidOTP
 	}
 	_ = s.redisClient.Del(ctx, otpKey)
-	return nil
+
+	signupSessionID := uuid.New().String()
+	sessionKey := config.SignupSessionKeyPrefix + signupSessionID
+	if err := s.redisClient.Set(ctx, sessionKey, target, config.SignupSessionTTL); err != nil {
+		return "", fmt.Errorf("failed to create signup session: %w", err)
+	}
+
+	return signupSessionID, nil
+}
+
+// resolveTarget returns phone if provided, otherwise email.
+func resolveTarget(email, phone string) string {
+	phone = strings.TrimSpace(phone)
+	if phone != "" {
+		return phone
+	}
+	return strings.TrimSpace(email)
 }
 
 func (s *AuthService) SessionTTLSeconds() int {

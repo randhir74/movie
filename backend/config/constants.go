@@ -22,6 +22,10 @@ const (
 	SessionKeyPrefix  = "session:"
 	SessionTTL        = 7 * 24 * time.Hour
 
+	// Signup session (temporary, lives until /signup is called)
+	SignupSessionKeyPrefix = "signup_session:"
+	SignupSessionTTL       = 15 * time.Minute
+
 	// Context keys
 	ContextUserIDKey = "userID"
 	ContextUserKey   = "user"
