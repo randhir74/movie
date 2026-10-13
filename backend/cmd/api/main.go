@@ -16,9 +16,9 @@ import (
 	"backend/internal/user/controller"
 	"backend/internal/user/middleware"
 	"backend/internal/user/models"
+	postgres_client "backend/internal/user/pkg/postgres_client/primary"
 	"backend/internal/user/repository"
 	"backend/internal/user/service"
-	"backend/internal/user/pkg/postgres_client/primary"
 )
 
 // projectRoot walks up from CWD until it finds go.mod, returning that directory.
@@ -92,15 +92,12 @@ func main() {
 
 	// Repositories
 	userRepo := repository.NewUserRepository(db)
-	ideaRepo := repository.NewIdeaRepository(db)
 
 	// Services
 	authSvc := service.NewAuthService(userRepo, rc)
-	ideaSvc := service.NewIdeaService(ideaRepo)
 
 	// Controllers
 	authCtrl := controller.NewAuthController(authSvc)
-	ideaCtrl := controller.NewIdeaController(ideaSvc)
 
 	// Auth middleware
 	authMiddleware := middleware.RequireAuth(rc, userRepo)
@@ -120,15 +117,12 @@ func main() {
 			auth.POST("/otp/verify", authCtrl.VerifyOTP)
 		}
 
-		ideas := api.Group("/ideas")
-		{
-			ideas.GET("", ideaCtrl.ListAll)
-			// /my must be registered before /:id
-			ideas.GET("/my", authMiddleware, ideaCtrl.MyIdeas)
-			ideas.GET("/:id", ideaCtrl.GetByID)
-			ideas.POST("", authMiddleware, ideaCtrl.Create)
-			ideas.DELETE("/:id", authMiddleware, ideaCtrl.Delete)
-		}
+		// ideas := api.Group("/ideas")
+		// {
+		// ideas.GET("", ideaCtrl.ListAll)
+		// /my must be registered before /:id
+		// ideas.GET("/my", authMiddleware, ideaCtrl.MyIdeas)
+		// }
 	}
 
 	log.Printf("starting server on :%s (env: %s)", cfg.Server.Port, cfg.Server.Env)
