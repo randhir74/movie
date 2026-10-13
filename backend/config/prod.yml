@@ -29,3 +29,11 @@ redis:
 
 decentro:
   base_url: $BASE_URL  # https://in.decentro.tech
+
+auth:
+  otp_ttl_seconds: $AUTH_OTP_TTL_SECONDS                          # default 300
+  otp_resend_cooldown_seconds: $AUTH_OTP_RESEND_COOLDOWN_SECONDS  # default 30
+  otp_max_attempts: $AUTH_OTP_MAX_ATTEMPTS                        # default 5
+  session_ttl_hours: $AUTH_SESSION_TTL_HOURS                      # default 168
+  use_default_otp: false
+  secure_cookies: true

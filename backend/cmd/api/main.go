@@ -5,7 +5,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -26,7 +25,7 @@ import (
 func projectRoot() string {
 	dir, _ := os.Getwd()
 	for {
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
+		if _, err := os.Stat(filepath.Join(dir, config.GoModFile)); err == nil {
 			return dir
 		}
 		parent := filepath.Dir(dir)
@@ -41,11 +40,11 @@ func main() {
 	// Find the project root and load .env from there so paths resolve correctly
 	// regardless of which directory the process is started from.
 	if root := projectRoot(); root != "" {
-		_ = godotenv.Load(filepath.Join(root, ".env"))
+		_ = godotenv.Load(filepath.Join(root, config.EnvFileName))
 
 		// Make CONFIG_PATH absolute so viper finds the YAML files from any CWD.
-		if cp := os.Getenv("CONFIG_PATH"); cp != "" && !filepath.IsAbs(cp) {
-			_ = os.Setenv("CONFIG_PATH", filepath.Join(root, cp))
+		if cp := os.Getenv(config.EnvKeyConfigPath); cp != config.EmptyString && !filepath.IsAbs(cp) {
+			_ = os.Setenv(config.EnvKeyConfigPath, filepath.Join(root, cp))
 		}
 	}
 
@@ -59,7 +58,7 @@ func main() {
 	}
 
 	// Connect PostgreSQL
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), config.DBConnectTimeout)
 	defer cancel()
 
 	pgConfig, err := postgres_client.ConvertPostgresConfig(cfg.Database)
@@ -95,16 +94,17 @@ func main() {
 	investorRepo := repository.NewInvestorRepository(db)
 
 	// Services
-	sessionSvc := service.NewSessionService(rc)
+	sessionSvc := service.NewSessionService(rc, cfg.Auth.SessionTTL())
 	portals := map[string]service.PortalAccount{
 		config.Investor: service.NewInvestorAccount(investorRepo),
 		// config.Partner: added with the partner login
 	}
-	useDefaultOTP := cfg.Server.Env == config.Local
-	authSvc := service.NewAuthService(db, userRepo, rc, sessionSvc, portals, useDefaultOTP)
+	authSvc := service.NewAuthService(db, userRepo, rc, sessionSvc, portals, cfg.Auth)
+	investorSvc := service.NewInvestorService(investorRepo, sessionSvc)
 
 	// Controllers
-	authCtrl := controller.NewAuthController(authSvc, cfg.Server.Env != config.Local)
+	authCtrl := controller.NewAuthController(authSvc, cfg.Auth)
+	investorCtrl := controller.NewInvestorController(investorSvc)
 
 	// Auth middleware (one per portal; each reads its own cookie)
 	requireInvestor := middleware.RequireSession(config.Investor, config.InvestorSessionCookie, sessionSvc)
@@ -112,7 +112,7 @@ func main() {
 	// Router
 	r := gin.Default()
 
-	api := r.Group("/api")
+	api := r.Group(config.APIPrefix)
 	{
 		investor := api.Group("/investor")
 		{
@@ -121,6 +121,7 @@ func main() {
 			auth.POST("/otp/verify", authCtrl.VerifyInvestorOTP)
 			auth.POST("/logout", requireInvestor, authCtrl.InvestorLogout)
 
+			investor.POST("/user", requireInvestor, investorCtrl.CreateUser)
 			investor.GET("/me", requireInvestor, authCtrl.GetMe)
 		}
 	}

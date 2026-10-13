@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -15,15 +16,19 @@ import (
 
 // SessionService stores logged-in sessions in Redis.
 //
-//	session:{sessionID}                -> UserSession JSON   (ttl: SessionTTL)
+//	session:{sessionID}                -> UserSession JSON   (ttl: auth.session_ttl_hours)
 //	user_sessions:{userType}:{userID}  -> SET of sessionIDs  (lets us update every session of a user)
 type SessionService struct {
 	redisClient *redisclient.Client
+	ttl         time.Duration
 }
 
-func NewSessionService(redisClient *redisclient.Client) *SessionService {
-	return &SessionService{redisClient: redisClient}
+func NewSessionService(redisClient *redisclient.Client, ttl time.Duration) *SessionService {
+	return &SessionService{redisClient: redisClient, ttl: ttl}
 }
+
+// TTL is how long a new session lives.
+func (s *SessionService) TTL() time.Duration { return s.ttl }
 
 // Create stores a new session and returns its ID (the cookie value).
 func (s *SessionService) Create(ctx context.Context, sess *models.UserSession) (string, error) {
@@ -32,10 +37,10 @@ func (s *SessionService) Create(ctx context.Context, sess *models.UserSession) (
 		return "", fmt.Errorf("failed to encode session: %w", err)
 	}
 	sessionID := uuid.New().String()
-	if err := s.redisClient.Set(ctx, config.SessionKeyPrefix+sessionID, payload, config.SessionTTL); err != nil {
+	if err := s.redisClient.Set(ctx, config.SessionKeyPrefix+sessionID, payload, s.ttl); err != nil {
 		return "", fmt.Errorf("failed to create session: %w", err)
 	}
-	if err := s.redisClient.SAddWithTTL(ctx, userSessionsKey(sess.UserType, sess.UserID), config.SessionTTL, sessionID); err != nil {
+	if err := s.redisClient.SAddWithTTL(ctx, userSessionsKey(sess.UserType, sess.UserID), s.ttl, sessionID); err != nil {
 		return "", fmt.Errorf("failed to index session: %w", err)
 	}
 	sess.SessionID = sessionID

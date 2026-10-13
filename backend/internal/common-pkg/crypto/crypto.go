@@ -1,12 +1,14 @@
 package crypto
 
-import "golang.org/x/crypto/bcrypt"
+import (
+	"golang.org/x/crypto/bcrypt"
 
-const defaultCost = 12
+	"backend/config"
+)
 
 // HashPassword hashes a plain-text password using bcrypt.
 func HashPassword(plain string) (string, error) {
-	hash, err := bcrypt.GenerateFromPassword([]byte(plain), defaultCost)
+	hash, err := bcrypt.GenerateFromPassword([]byte(plain), config.BcryptCost)
 	if err != nil {
 		return "", err
 	}

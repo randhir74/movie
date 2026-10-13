@@ -13,12 +13,12 @@ import (
 )
 
 type AuthController struct {
-	authService   *service.AuthService
-	secureCookies bool
+	authService *service.AuthService
+	cfg         config.AuthConfig
 }
 
-func NewAuthController(authService *service.AuthService, secureCookies bool) *AuthController {
-	return &AuthController{authService: authService, secureCookies: secureCookies}
+func NewAuthController(authService *service.AuthService, cfg config.AuthConfig) *AuthController {
+	return &AuthController{authService: authService, cfg: cfg}
 }
 
 // Investor portal handlers. Partner handlers will be the same one-liners with
@@ -39,14 +39,7 @@ func (ctrl *AuthController) InvestorLogout(c *gin.Context) {
 // GetMe serves /investor/me (and later /partner/me) from the session in Redis.
 func (ctrl *AuthController) GetMe(c *gin.Context) {
 	sess := c.MustGet(config.ContextSessionKey).(*models.UserSession)
-	c.JSON(http.StatusOK, MeResponse{
-		UserType:  sess.UserType,
-		KYCStatus: sess.KYCStatus,
-		FirstName: sess.FirstName,
-		LastName:  sess.LastName,
-		Status:    sess.Status,
-		CreatedAt: sess.CreatedAt,
-	})
+	c.JSON(http.StatusOK, toMeResponse(sess))
 }
 
 func (ctrl *AuthController) sendOTP(c *gin.Context, userType string) {
@@ -68,7 +61,7 @@ func (ctrl *AuthController) sendOTP(c *gin.Context, userType string) {
 		return
 	}
 
-	c.JSON(http.StatusOK, SendOTPResponse{Message: "otp sent successfully", ExpiresIn: int(config.OTPTTL.Seconds())})
+	c.JSON(http.StatusOK, SendOTPResponse{Message: "otp sent successfully", ExpiresIn: ctrl.cfg.OTPTTLSeconds})
 }
 
 func (ctrl *AuthController) verifyOTP(c *gin.Context, userType, cookieName string) {
@@ -94,7 +87,7 @@ func (ctrl *AuthController) verifyOTP(c *gin.Context, userType, cookieName strin
 	}
 
 	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie(cookieName, res.SessionID, int(config.SessionTTL.Seconds()), "/", "", ctrl.secureCookies, true)
+	c.SetCookie(cookieName, res.SessionID, int(ctrl.cfg.SessionTTL().Seconds()), config.CookiePath, config.EmptyString, ctrl.cfg.SecureCookies, true)
 	c.JSON(http.StatusOK, VerifyOTPResponse{IsNewUser: res.IsNewUser})
 }
 
@@ -102,6 +95,6 @@ func (ctrl *AuthController) logout(c *gin.Context, cookieName string) {
 	sess := c.MustGet(config.ContextSessionKey).(*models.UserSession)
 	_ = ctrl.authService.Logout(c.Request.Context(), sess)
 	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie(cookieName, "", -1, "/", "", ctrl.secureCookies, true)
+	c.SetCookie(cookieName, config.EmptyString, -1, config.CookiePath, config.EmptyString, ctrl.cfg.SecureCookies, true)
 	c.JSON(http.StatusOK, gin.H{"message": "signed out"})
 }

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode"
 
+	"backend/config"
 	apperrors "backend/internal/common-pkg/errors"
 )
 
@@ -31,10 +32,10 @@ func NormalizePhone(raw string) (string, error) {
 	case hasPlus:
 		// already has a country code
 	case len(d) == 10:
-		d = "91" + d
+		d = config.DefaultCountryCode + d
 	case len(d) == 11 && strings.HasPrefix(d, "0"):
-		d = "91" + d[1:]
-	case len(d) == 12 && strings.HasPrefix(d, "91"):
+		d = config.DefaultCountryCode + d[1:]
+	case len(d) == 12 && strings.HasPrefix(d, config.DefaultCountryCode):
 	default:
 		return "", fmt.Errorf("%w: invalid phone number", apperrors.ErrInvalidInput)
 	}
@@ -42,7 +43,7 @@ func NormalizePhone(raw string) (string, error) {
 	if len(d) < 8 || len(d) > 15 {
 		return "", fmt.Errorf("%w: invalid phone number", apperrors.ErrInvalidInput)
 	}
-	if len(d) == 12 && strings.HasPrefix(d, "91") && !strings.ContainsAny(d[2:3], "6789") {
+	if len(d) == 12 && strings.HasPrefix(d, config.DefaultCountryCode) && !strings.ContainsAny(d[2:3], config.IndianMobileStarts) {
 		return "", fmt.Errorf("%w: invalid indian mobile number", apperrors.ErrInvalidInput)
 	}
 	return "+" + d, nil

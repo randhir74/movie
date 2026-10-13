@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/go-viper/mapstructure/v2"
 	"github.com/spf13/viper"
@@ -16,7 +17,27 @@ type Config struct {
 	Redis    RedisConfig    `mapstructure:"redis"`
 	Host     HostConfig     `mapstructure:"host"`
 	JWT      *JWTConfig     `mapstructure:"jwt"`
+	Auth     AuthConfig     `mapstructure:"auth"`
 }
+
+// AuthConfig holds the login settings that differ per environment.
+// Zero values fall back to the Default* constants in constants.go.
+type AuthConfig struct {
+	OTPTTLSeconds            int  `mapstructure:"otp_ttl_seconds"`
+	OTPResendCooldownSeconds int  `mapstructure:"otp_resend_cooldown_seconds"`
+	OTPMaxAttempts           int  `mapstructure:"otp_max_attempts"`
+	SessionTTLHours          int  `mapstructure:"session_ttl_hours"`
+	UseDefaultOTP            bool `mapstructure:"use_default_otp"` // every OTP is DefaultOTP; local only
+	SecureCookies            bool `mapstructure:"secure_cookies"`
+}
+
+func (a AuthConfig) OTPTTL() time.Duration { return time.Duration(a.OTPTTLSeconds) * time.Second }
+
+func (a AuthConfig) OTPResendCooldown() time.Duration {
+	return time.Duration(a.OTPResendCooldownSeconds) * time.Second
+}
+
+func (a AuthConfig) SessionTTL() time.Duration { return time.Duration(a.SessionTTLHours) * time.Hour }
 
 type HostConfig struct {
 	IP   string `mapstructure:"ip"`
@@ -39,11 +60,11 @@ type DatabaseConfig struct {
 }
 
 type PostgresConfig struct {
-	MaxIdleConns        int           `mapstructure:"max_idle_conns"`
-	MaxOpenConns        int           `mapstructure:"max_open_conns"`
-	ConnMaxLifetimeSecs int           `mapstructure:"conn_max_lifetime_secs"`
-	RetryAttempts       int           `mapstructure:"retry_attempts"`
-	RetryDelay          int           `mapstructure:"retry_delay"`
+	MaxIdleConns        int            `mapstructure:"max_idle_conns"`
+	MaxOpenConns        int            `mapstructure:"max_open_conns"`
+	ConnMaxLifetimeSecs int            `mapstructure:"conn_max_lifetime_secs"`
+	RetryAttempts       int            `mapstructure:"retry_attempts"`
+	RetryDelay          int            `mapstructure:"retry_delay"`
 	Source              PostgresSource `mapstructure:"source"`
 }
 
@@ -73,7 +94,7 @@ func SetupConfig() (*Config, error) {
 		log.Printf("[CONFIG] Using HOST_TYPE: %s\n", configName)
 	}
 
-	configPath := os.Getenv("CONFIG_PATH")
+	configPath := os.Getenv(EnvKeyConfigPath)
 	if configPath == EmptyString {
 		configPath = ConfigPath
 	}
@@ -145,5 +166,32 @@ func validateConfig(cfg *Config) error {
 		return fmt.Errorf("host.port is required")
 	}
 
+	if cfg.Auth.UseDefaultOTP && cfg.Server.Env != Local {
+		return fmt.Errorf("auth.use_default_otp is only allowed in %s", Local)
+	}
+
+	applyDefaults(cfg)
 	return nil
+}
+
+// applyDefaults fills unset values with the Default* constants.
+func applyDefaults(cfg *Config) {
+	pg := &cfg.Database.Postgres
+	setDefault(&pg.MaxIdleConns, DefaultPGMaxIdleConns)
+	setDefault(&pg.MaxOpenConns, DefaultPGMaxOpenConns)
+	setDefault(&pg.ConnMaxLifetimeSecs, DefaultPGConnMaxLifetimeSec)
+	setDefault(&pg.RetryAttempts, DefaultPGRetryAttempts)
+	setDefault(&pg.RetryDelay, DefaultPGRetryDelaySec)
+
+	auth := &cfg.Auth
+	setDefault(&auth.OTPTTLSeconds, DefaultOTPTTLSeconds)
+	setDefault(&auth.OTPResendCooldownSeconds, DefaultOTPResendCooldownSeconds)
+	setDefault(&auth.OTPMaxAttempts, DefaultOTPMaxAttempts)
+	setDefault(&auth.SessionTTLHours, DefaultSessionTTLHours)
+}
+
+func setDefault(v *int, def int) {
+	if *v == 0 {
+		*v = def
+	}
 }

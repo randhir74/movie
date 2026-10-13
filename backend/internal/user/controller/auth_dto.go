@@ -1,6 +1,10 @@
 package controller
 
-import "time"
+import (
+	"time"
+
+	"backend/internal/user/models"
+)
 
 // Email is accepted but not used yet: login is phone-only for now.
 type SendOTPRequest struct {
@@ -24,6 +28,12 @@ type VerifyOTPResponse struct {
 	IsNewUser bool `json:"is_new_user"`
 }
 
+type CreateInvestorRequest struct {
+	FirstName string `json:"first_name" binding:"required,max=100"`
+	LastName  string `json:"last_name"  binding:"required,max=100"`
+	Email     string `json:"email"      binding:"omitempty,email,max=255"`
+}
+
 type MeResponse struct {
 	UserType  string    `json:"user_type"`
 	KYCStatus string    `json:"kyc_status"`
@@ -31,4 +41,15 @@ type MeResponse struct {
 	LastName  string    `json:"last_name"`
 	Status    string    `json:"status"`
 	CreatedAt time.Time `json:"created_at"`
+}
+
+func toMeResponse(sess *models.UserSession) MeResponse {
+	return MeResponse{
+		UserType:  sess.UserType,
+		KYCStatus: sess.KYCStatus,
+		FirstName: sess.FirstName,
+		LastName:  sess.LastName,
+		Status:    sess.Status,
+		CreatedAt: sess.CreatedAt,
+	}
 }

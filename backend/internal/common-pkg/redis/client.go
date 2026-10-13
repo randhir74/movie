@@ -7,6 +7,8 @@ import (
 	"time"
 
 	goredis "github.com/redis/go-redis/v9"
+
+	"backend/config"
 )
 
 type Config struct {
@@ -27,7 +29,7 @@ func NewClient(cfg Config) (*Client, error) {
 		DB:       cfg.DB,
 	})
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), config.RedisConnectTimeout)
 	defer cancel()
 
 	if err := rdb.Ping(ctx).Err(); err != nil {

@@ -42,7 +42,7 @@ type AuthService struct {
 	redisClient *redisclient.Client
 	sessions    *SessionService
 	portals     map[string]PortalAccount
-	useDefault  bool // local only: every OTP is config.DefaultOTP
+	cfg         config.AuthConfig
 }
 
 func NewAuthService(
@@ -51,9 +51,9 @@ func NewAuthService(
 	redisClient *redisclient.Client,
 	sessions *SessionService,
 	portals map[string]PortalAccount,
-	useDefaultOTP bool,
+	cfg config.AuthConfig,
 ) *AuthService {
-	return &AuthService{db: db, userRepo: userRepo, redisClient: redisClient, sessions: sessions, portals: portals, useDefault: useDefaultOTP}
+	return &AuthService{db: db, userRepo: userRepo, redisClient: redisClient, sessions: sessions, portals: portals, cfg: cfg}
 }
 
 // SendOTP generates an OTP for the phone on the given portal and stores its hash
@@ -67,7 +67,7 @@ func (s *AuthService) SendOTP(ctx context.Context, userType, rawPhone string) er
 		return err
 	}
 
-	ok, err := s.redisClient.SetNX(ctx, otpCooldownKey(userType, phone), 1, config.OTPResendCooldown)
+	ok, err := s.redisClient.SetNX(ctx, otpCooldownKey(userType, phone), 1, s.cfg.OTPResendCooldown())
 	if err != nil {
 		return fmt.Errorf("failed to check otp cooldown: %w", err)
 	}
@@ -83,7 +83,7 @@ func (s *AuthService) SendOTP(ctx context.Context, userType, rawPhone string) er
 	if err != nil {
 		return fmt.Errorf("failed to encode otp: %w", err)
 	}
-	if err := s.redisClient.Set(ctx, otpKey(userType, phone), entry, config.OTPTTL); err != nil {
+	if err := s.redisClient.Set(ctx, otpKey(userType, phone), entry, s.cfg.OTPTTL()); err != nil {
 		return fmt.Errorf("failed to store otp: %w", err)
 	}
 	_ = s.redisClient.Del(ctx, otpAttemptsKey(userType, phone))
@@ -120,7 +120,7 @@ func (s *AuthService) VerifyOTP(ctx context.Context, userType, rawPhone, otp str
 	if err != nil {
 		return nil, err
 	}
-	if sess.Status != models.StatusActive {
+	if sess.Status != config.StatusActive {
 		return nil, apperrors.ErrAccountInactive
 	}
 
@@ -137,7 +137,7 @@ func (s *AuthService) Logout(ctx context.Context, sess *models.UserSession) erro
 	return s.sessions.Delete(ctx, sess)
 }
 
-// checkOTP validates and consumes the OTP. After OTPMaxAttempts wrong tries the
+// checkOTP validates and consumes the OTP. After auth.otp_max_attempts wrong tries the
 // OTP is deleted and the user must request a new one.
 func (s *AuthService) checkOTP(ctx context.Context, userType, phone, otp string) error {
 	key := otpKey(userType, phone)
@@ -155,11 +155,11 @@ func (s *AuthService) checkOTP(ctx context.Context, userType, phone, otp string)
 
 	expected := hashOTP(userType, phone, otp)
 	if entry.UserType != userType || subtle.ConstantTimeCompare([]byte(entry.OTPHash), []byte(expected)) != 1 {
-		attempts, err := s.redisClient.IncrWithTTL(ctx, otpAttemptsKey(userType, phone), config.OTPTTL)
+		attempts, err := s.redisClient.IncrWithTTL(ctx, otpAttemptsKey(userType, phone), s.cfg.OTPTTL())
 		if err != nil {
 			return fmt.Errorf("failed to record otp attempt: %w", err)
 		}
-		if attempts >= config.OTPMaxAttempts {
+		if attempts >= int64(s.cfg.OTPMaxAttempts) {
 			_ = s.redisClient.Del(ctx, key)
 			return apperrors.ErrOTPExpired
 		}
@@ -172,14 +172,15 @@ func (s *AuthService) checkOTP(ctx context.Context, userType, phone, otp string)
 }
 
 func (s *AuthService) generateOTP() (string, error) {
-	if s.useDefault {
+	if s.cfg.UseDefaultOTP {
 		return config.DefaultOTP, nil
 	}
-	n, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
+	max := new(big.Int).Exp(big.NewInt(10), big.NewInt(config.OTPDigits), nil)
+	n, err := rand.Int(rand.Reader, max)
 	if err != nil {
 		return "", fmt.Errorf("failed to generate otp: %w", err)
 	}
-	return fmt.Sprintf("%06d", n.Int64()), nil
+	return fmt.Sprintf("%0*d", config.OTPDigits, n.Int64()), nil
 }
 
 // hashOTP binds the OTP to the portal and phone so a stored hash is useless elsewhere.

@@ -9,14 +9,7 @@ import (
 	"backend/config"
 )
 
-const (
-	DefaultMaxIdleConnection          = 2
-	DefaultMaxOpenConnection          = 5
-	DefaultMaxConnectionLifeTimeHours = 1
-	DefaultRetryAttempt               = 3
-	DefaultRetryDelay                 = 4 * time.Second
-)
-
+// Defaults for unset values are applied in config (see config.DefaultPG*).
 func ConvertPostgresConfig(dbConfig config.DatabaseConfig) (pgcommon.Config, error) {
 	src := dbConfig.Postgres.Source
 

@@ -12,6 +12,9 @@ var (
 	ErrIdeaNotFound = errors.New("idea not found")
 	ErrNotOwner     = errors.New("idea not found or not yours")
 
+	// Profile errors
+	ErrProfileExists = errors.New("user details are already set")
+
 	// Session errors
 	ErrUnauthenticated = errors.New("not authenticated")
 	ErrPortalMismatch  = errors.New("session does not belong to this portal")

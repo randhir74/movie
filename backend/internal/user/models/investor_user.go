@@ -1,17 +1,9 @@
 package models
 
-import "time"
+import (
+	"time"
 
-const (
-	KYCStatusNotStarted  = "not_started"
-	KYCStatusInProgress  = "in_progress"
-	KYCStatusVerified    = "verified"
-	KYCStatusRejected    = "rejected"
-	KYCStatusUnderReview = "under_review"
-
-	StatusActive    = "active"
-	StatusSuspended = "suspended"
-	StatusDeleted   = "deleted"
+	"backend/config"
 )
 
 // InvestorUser is a user's account on the investor portal. It is created empty at
@@ -22,10 +14,10 @@ type InvestorUser struct {
 	FirstName *string   `json:"first_name"`
 	LastName  *string   `json:"last_name"`
 	Email     *string   `gorm:"uniqueIndex" json:"email"`
-	KYCStatus string    `gorm:"not null;default:not_started" json:"kyc_status"`
-	Status    string    `gorm:"not null;default:active" json:"status"`
+	KYCStatus string    `gorm:"not null" json:"kyc_status"` // config.KYCStatus*
+	Status    string    `gorm:"not null" json:"status"`     // config.Status*
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-func (i *InvestorUser) IsActive() bool { return i.Status == StatusActive }
+func (i *InvestorUser) IsActive() bool { return i.Status == config.StatusActive }

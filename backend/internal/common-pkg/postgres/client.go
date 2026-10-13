@@ -6,17 +6,15 @@ import (
 	"log"
 	"net/url"
 	"os"
+	"slices"
 	"time"
 
 	"gorm.io/driver/postgres"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
-)
 
-var (
-	defaultRetryAttempts = 3
-	defaultRetryDelay    = 5 * time.Second
+	appconfig "backend/config"
 )
 
 type Config struct {
@@ -85,13 +83,13 @@ func (c *Client) connect(ctx context.Context, config SourceConfig) (*gorm.DB, er
 	retryAttempts := config.RetryAttempts
 
 	if retryAttempts == 0 {
-		retryAttempts = defaultRetryAttempts
+		retryAttempts = appconfig.DefaultPGRetryAttempts
 	}
 
 	retryDelay := config.RetryDelay
 
 	if retryDelay == 0 {
-		retryDelay = defaultRetryDelay
+		retryDelay = appconfig.DefaultPGRetryDelaySec * time.Second
 	}
 
 	for i := 0; i < retryAttempts; i++ {
@@ -110,15 +108,14 @@ func (c *Client) connect(ctx context.Context, config SourceConfig) (*gorm.DB, er
 }
 
 func (c *Client) createConnection(config SourceConfig) (*gorm.DB, error) {
-	sslmode := "require"
-
-	if config.Host == "localhost" || config.Host == "127.0.0.1" {
-		sslmode = "disable"
+	sslmode := appconfig.PGSSLModeRemote
+	if slices.Contains(appconfig.PGLocalHosts, config.Host) {
+		sslmode = appconfig.PGSSLModeLocal
 	}
 
 	// Build the DSN with net/url so credentials containing '@', '#', '/' etc. are escaped.
 	query := url.Values{"sslmode": {sslmode}}
-	if config.Port == 6543 {
+	if config.Port == appconfig.PGBouncerPort {
 		query.Set("pgbouncer", "true")
 	}
 	dsn := (&url.URL{
@@ -132,7 +129,7 @@ func (c *Client) createConnection(config SourceConfig) (*gorm.DB, error) {
 	migrationLogger := logger.New(
 		log.New(os.Stdout, "\r\n", log.LstdFlags),
 		logger.Config{
-			SlowThreshold:             time.Second,
+			SlowThreshold:             appconfig.PGSlowQueryThreshold,
 			LogLevel:                  logger.Warn,
 			IgnoreRecordNotFoundError: true,
 			Colorful:                  false,
