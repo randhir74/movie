@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"net/url"
 	"os"
 	"time"
 
@@ -115,11 +116,18 @@ func (c *Client) createConnection(config SourceConfig) (*gorm.DB, error) {
 		sslmode = "disable"
 	}
 
-	dsn := fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=%s", config.UserName, config.Password, config.Host, config.Port, config.DBName, sslmode)
-
+	// Build the DSN with net/url so credentials containing '@', '#', '/' etc. are escaped.
+	query := url.Values{"sslmode": {sslmode}}
 	if config.Port == 6543 {
-		dsn += "&pgbouncer=true"
+		query.Set("pgbouncer", "true")
 	}
+	dsn := (&url.URL{
+		Scheme:   "postgres",
+		User:     url.UserPassword(config.UserName, config.Password),
+		Host:     fmt.Sprintf("%s:%d", config.Host, config.Port),
+		Path:     "/" + config.DBName,
+		RawQuery: query.Encode(),
+	}).String()
 
 	migrationLogger := logger.New(
 		log.New(os.Stdout, "\r\n", log.LstdFlags),

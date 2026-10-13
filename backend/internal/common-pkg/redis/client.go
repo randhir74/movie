@@ -2,6 +2,7 @@ package redis
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -50,4 +51,47 @@ func (c *Client) Del(ctx context.Context, key string) error {
 
 func (c *Client) Close() error {
 	return c.rdb.Close()
+}
+
+// SetNX sets the key only if it does not exist. Returns true if it was set.
+func (c *Client) SetNX(ctx context.Context, key string, value interface{}, ttl time.Duration) (bool, error) {
+	return c.rdb.SetNX(ctx, key, value, ttl).Result()
+}
+
+// SetKeepTTL overwrites the value without changing the key's remaining TTL.
+func (c *Client) SetKeepTTL(ctx context.Context, key string, value interface{}) error {
+	return c.rdb.SetArgs(ctx, key, value, goredis.SetArgs{KeepTTL: true}).Err()
+}
+
+// IncrWithTTL increments a counter and sets its TTL when the key is first created.
+func (c *Client) IncrWithTTL(ctx context.Context, key string, ttl time.Duration) (int64, error) {
+	pipe := c.rdb.TxPipeline()
+	incr := pipe.Incr(ctx, key)
+	pipe.ExpireNX(ctx, key, ttl)
+	if _, err := pipe.Exec(ctx); err != nil {
+		return 0, err
+	}
+	return incr.Val(), nil
+}
+
+// SAddWithTTL adds members to a set and (re)sets the set's TTL.
+func (c *Client) SAddWithTTL(ctx context.Context, key string, ttl time.Duration, members ...interface{}) error {
+	pipe := c.rdb.TxPipeline()
+	pipe.SAdd(ctx, key, members...)
+	pipe.Expire(ctx, key, ttl)
+	_, err := pipe.Exec(ctx)
+	return err
+}
+
+func (c *Client) SMembers(ctx context.Context, key string) ([]string, error) {
+	return c.rdb.SMembers(ctx, key).Result()
+}
+
+func (c *Client) SRem(ctx context.Context, key string, members ...interface{}) error {
+	return c.rdb.SRem(ctx, key, members...).Err()
+}
+
+// IsNil reports whether err means the key does not exist.
+func IsNil(err error) bool {
+	return errors.Is(err, goredis.Nil)
 }

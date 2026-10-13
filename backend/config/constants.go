@@ -17,19 +17,30 @@ const (
 	DefaultEnv  = Local
 	EmptyString = ""
 
-	// Session
-	SessionCookieName = "session_id"
-	SessionKeyPrefix  = "session:"
-	SessionTTL        = 7 * 24 * time.Hour
-
-	// Signup session (temporary, lives until /signup is called)
-	SignupSessionKeyPrefix = "signup_session:"
-	SignupSessionTTL       = 15 * time.Minute
+	// Session: one cookie per portal so a browser can be logged in to both at once.
+	InvestorSessionCookie = "inv_session_id"
+	PartnerSessionCookie  = "ptr_session_id"
+	SessionKeyPrefix      = "session:"       // session:{sessionID} -> UserSession JSON
+	UserSessionsKeyPrefix = "user_sessions:" // user_sessions:{userType}:{userID} -> SET of session IDs
+	SessionTTL            = 7 * 24 * time.Hour
 
 	// Context keys
-	ContextUserIDKey = "userID"
-	ContextUserKey   = "user"
-	OTPKeyPrefix     = "otp"
-	OTPTTL           = 10 * time.Minute
-	DefaultOTP       = "123456"
+	ContextSessionKey = "session"
+
+	// OTP (keys are scoped by user type: otp:{userType}:{phone})
+	OTPKeyPrefix         = "otp:"
+	OTPAttemptsKeyPrefix = "otp_attempts:"
+	OTPCooldownKeyPrefix = "otp_cooldown:"
+	OTPTTL               = 5 * time.Minute
+	OTPResendCooldown    = 30 * time.Second
+	OTPMaxAttempts       = 5
+	DefaultOTP           = "123456"
+
+	// Target
+	Email       = "email"
+	PhoneNumber = "phone_number"
+
+	// UserType
+	Investor = "investor"
+	Partner  = "partner"
 )

@@ -13,115 +13,78 @@ import (
 )
 
 type AuthController struct {
-	authService *service.AuthService
+	authService   *service.AuthService
+	secureCookies bool
 }
 
-func NewAuthController(authService *service.AuthService) *AuthController {
-	return &AuthController{authService: authService}
+func NewAuthController(authService *service.AuthService, secureCookies bool) *AuthController {
+	return &AuthController{authService: authService, secureCookies: secureCookies}
 }
 
-func toUserResponse(u *models.User) UserResponse {
-	return UserResponse{ID: u.ID, FirstName: u.FirstName, LastName: u.LastName, Email: u.Email, CreatedAt: u.CreatedAt}
+// Investor portal handlers. Partner handlers will be the same one-liners with
+// config.Partner and config.PartnerSessionCookie.
+
+func (ctrl *AuthController) SendInvestorOTP(c *gin.Context) {
+	ctrl.sendOTP(c, config.Investor)
 }
 
-func (ctrl *AuthController) Signup(c *gin.Context) {
-	var req SignupRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
-		return
-	}
-
-	user, err := ctrl.authService.Signup(c.Request.Context(), req.SignupSessionID, req.FirstName, req.LastName, req.Password)
-	if err != nil {
-		switch {
-		case errors.Is(err, apperrors.ErrSignupSessionNotFound):
-			c.JSON(http.StatusUnauthorized, gin.H{"error": apperrors.ErrSignupSessionNotFound.Error()})
-		case errors.Is(err, apperrors.ErrContactInUse):
-			c.JSON(http.StatusConflict, gin.H{"error": apperrors.ErrContactInUse.Error()})
-		case errors.Is(err, apperrors.ErrInvalidInput):
-			c.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
-		default:
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create user"})
-		}
-		return
-	}
-
-	c.JSON(http.StatusCreated, gin.H{"user": toUserResponse(user)})
+func (ctrl *AuthController) VerifyInvestorOTP(c *gin.Context) {
+	ctrl.verifyOTP(c, config.Investor, config.InvestorSessionCookie)
 }
 
-func (ctrl *AuthController) Signin(c *gin.Context) {
-	var req SigninRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
-		return
-	}
-
-	sessionID, user, err := ctrl.authService.Signin(c.Request.Context(), req.Email, req.Password)
-	if err != nil {
-		if errors.Is(err, apperrors.ErrInvalidCredentials) {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": apperrors.ErrInvalidCredentials.Error()})
-		} else {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to sign in"})
-		}
-		return
-	}
-
-	c.SetCookie(config.SessionCookieName, sessionID, ctrl.authService.SessionTTLSeconds(), "/", "", false, true)
-	c.JSON(http.StatusOK, gin.H{"user": toUserResponse(user)})
+func (ctrl *AuthController) InvestorLogout(c *gin.Context) {
+	ctrl.logout(c, config.InvestorSessionCookie)
 }
 
-func (ctrl *AuthController) Signout(c *gin.Context) {
-	sessionID, err := c.Cookie(config.SessionCookieName)
-	if err != nil {
-		c.JSON(http.StatusOK, gin.H{"message": "signed out"})
-		return
-	}
-
-	_ = ctrl.authService.Signout(c.Request.Context(), sessionID)
-	c.SetCookie(config.SessionCookieName, "", -1, "/", "", false, true)
-	c.JSON(http.StatusOK, gin.H{"message": "signed out"})
-}
-
+// GetMe serves /investor/me (and later /partner/me) from the session in Redis.
 func (ctrl *AuthController) GetMe(c *gin.Context) {
-	user, exists := c.Get(config.ContextUserKey)
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "not authenticated"})
-		return
-	}
-	c.JSON(http.StatusOK, gin.H{"user": toUserResponse(user.(*models.User))})
+	sess := c.MustGet(config.ContextSessionKey).(*models.UserSession)
+	c.JSON(http.StatusOK, MeResponse{
+		UserType:  sess.UserType,
+		KYCStatus: sess.KYCStatus,
+		FirstName: sess.FirstName,
+		LastName:  sess.LastName,
+		Status:    sess.Status,
+		CreatedAt: sess.CreatedAt,
+	})
 }
 
-func (ctrl *AuthController) SendOTP(c *gin.Context) {
+func (ctrl *AuthController) sendOTP(c *gin.Context, userType string) {
 	var req SendOTPRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
 		return
 	}
 
-	if err := ctrl.authService.SendOTP(c.Request.Context(), req.Email, req.PhoneNumber); err != nil {
-		if errors.Is(err, apperrors.ErrInvalidInput) {
+	if err := ctrl.authService.SendOTP(c.Request.Context(), userType, req.PhoneNumber); err != nil {
+		switch {
+		case errors.Is(err, apperrors.ErrInvalidInput):
 			c.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
-		} else {
+		case errors.Is(err, apperrors.ErrOTPRateLimited):
+			c.JSON(http.StatusTooManyRequests, gin.H{"error": err.Error()})
+		default:
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to send otp"})
 		}
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "otp sent successfully"})
+	c.JSON(http.StatusOK, SendOTPResponse{Message: "otp sent successfully", ExpiresIn: int(config.OTPTTL.Seconds())})
 }
 
-func (ctrl *AuthController) VerifyOTP(c *gin.Context) {
+func (ctrl *AuthController) verifyOTP(c *gin.Context, userType, cookieName string) {
 	var req VerifyOTPRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
 		return
 	}
 
-	signupSessionID, err := ctrl.authService.VerifyOTP(c.Request.Context(), req.Email, req.PhoneNumber, req.OTP)
+	res, err := ctrl.authService.VerifyOTP(c.Request.Context(), userType, req.PhoneNumber, req.OTP)
 	if err != nil {
 		switch {
-		case errors.Is(err, apperrors.ErrInvalidOTP):
-			c.JSON(http.StatusUnauthorized, gin.H{"error": apperrors.ErrInvalidOTP.Error()})
+		case errors.Is(err, apperrors.ErrInvalidOTP), errors.Is(err, apperrors.ErrOTPExpired):
+			c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		case errors.Is(err, apperrors.ErrAccountInactive):
+			c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
 		case errors.Is(err, apperrors.ErrInvalidInput):
 			c.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
 		default:
@@ -130,5 +93,15 @@ func (ctrl *AuthController) VerifyOTP(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, VerifyOTPResponse{SignupSessionID: signupSessionID})
+	c.SetSameSite(http.SameSiteLaxMode)
+	c.SetCookie(cookieName, res.SessionID, int(config.SessionTTL.Seconds()), "/", "", ctrl.secureCookies, true)
+	c.JSON(http.StatusOK, VerifyOTPResponse{IsNewUser: res.IsNewUser})
+}
+
+func (ctrl *AuthController) logout(c *gin.Context, cookieName string) {
+	sess := c.MustGet(config.ContextSessionKey).(*models.UserSession)
+	_ = ctrl.authService.Logout(c.Request.Context(), sess)
+	c.SetSameSite(http.SameSiteLaxMode)
+	c.SetCookie(cookieName, "", -1, "/", "", ctrl.secureCookies, true)
+	c.JSON(http.StatusOK, gin.H{"message": "signed out"})
 }

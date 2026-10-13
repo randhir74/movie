@@ -12,8 +12,15 @@ var (
 	ErrIdeaNotFound = errors.New("idea not found")
 	ErrNotOwner     = errors.New("idea not found or not yours")
 
+	// Session errors
+	ErrUnauthenticated = errors.New("not authenticated")
+	ErrPortalMismatch  = errors.New("session does not belong to this portal")
+	ErrAccountInactive = errors.New("account is not active")
+
 	// OTP errors
 	ErrInvalidOTP            = errors.New("invalid otp")
+	ErrOTPExpired            = errors.New("otp expired or too many attempts, request a new one")
+	ErrOTPRateLimited        = errors.New("please wait before requesting another otp")
 	ErrSignupSessionNotFound = errors.New("signup session not found or expired")
 	ErrContactInUse          = errors.New("email or phone number already in use")
 )

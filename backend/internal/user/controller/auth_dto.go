@@ -1,40 +1,34 @@
 package controller
 
-import (
-	"time"
+import "time"
 
-	"github.com/google/uuid"
-)
-
-type SignupRequest struct {
-	SignupSessionID string `json:"signup_session_id"`
-	FirstName       string `json:"first_name"`
-	LastName        string `json:"last_name"`
-	Password        string `json:"password"`
-}
-
-type SigninRequest struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
-}
-
+// Email is accepted but not used yet: login is phone-only for now.
 type SendOTPRequest struct {
-	Email       string `json:"email"`
-	PhoneNumber string `json:"phone_number"`
+	PhoneNumber string `json:"phone_number" binding:"required"`
+}
+
+type SendOTPResponse struct {
+	Message   string `json:"message"`
+	ExpiresIn int    `json:"expires_in"`
 }
 
 type VerifyOTPRequest struct {
 	Email       string `json:"email"`
-	PhoneNumber string `json:"phone_number"`
-	OTP         string `json:"otp"`
+	PhoneNumber string `json:"phone_number" binding:"required"`
+	OTP         string `json:"otp"          binding:"required,len=6,numeric"`
 }
 
+// VerifyOTPResponse: the session is set as an HttpOnly cookie; the client calls
+// /me for the user's details.
 type VerifyOTPResponse struct {
-	SignupSessionID string `json:"signup_session_id"`
+	IsNewUser bool `json:"is_new_user"`
 }
 
-type UserResponse struct {
-	ID          uuid.UUID `json:"id"`
-	PhoneNumber string    `json:"phone_number"`
-	CreatedAt   time.Time `json:"created_at"`
+type MeResponse struct {
+	UserType  string    `json:"user_type"`
+	KYCStatus string    `json:"kyc_status"`
+	FirstName string    `json:"first_name"`
+	LastName  string    `json:"last_name"`
+	Status    string    `json:"status"`
+	CreatedAt time.Time `json:"created_at"`
 }

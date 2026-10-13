@@ -2,129 +2,198 @@ package service
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
-	"strings"
+	"math/big"
 
-	"github.com/google/uuid"
+	"gorm.io/gorm"
 
 	"backend/config"
-	"backend/internal/common-pkg/crypto"
 	apperrors "backend/internal/common-pkg/errors"
 	redisclient "backend/internal/common-pkg/redis"
 	"backend/internal/user/models"
 	"backend/internal/user/repository"
+	"backend/internal/user/utils"
 )
 
+// PortalAccount plugs a portal (investor, partner) into the shared OTP login.
+// LoginAccount runs inside the login transaction and returns the session fields
+// for the user's account on that portal, creating the account if it is new.
+type PortalAccount interface {
+	LoginAccount(ctx context.Context, tx *gorm.DB, user *models.User) (sess *models.UserSession, isNew bool, err error)
+}
+
+// LoginResult is returned by VerifyOTP.
+type LoginResult struct {
+	SessionID string
+	Session   *models.UserSession
+	IsNewUser bool
+}
+
+// AuthService is the phone + OTP login shared by both portals. Each portal calls
+// it with its own userType, so OTPs and sessions never cross portals.
 type AuthService struct {
+	db          *gorm.DB
 	userRepo    *repository.UserRepository
 	redisClient *redisclient.Client
+	sessions    *SessionService
+	portals     map[string]PortalAccount
+	useDefault  bool // local only: every OTP is config.DefaultOTP
 }
 
-func NewAuthService(userRepo *repository.UserRepository, redisClient *redisclient.Client) *AuthService {
-	return &AuthService{userRepo: userRepo, redisClient: redisClient}
+func NewAuthService(
+	db *gorm.DB,
+	userRepo *repository.UserRepository,
+	redisClient *redisclient.Client,
+	sessions *SessionService,
+	portals map[string]PortalAccount,
+	useDefaultOTP bool,
+) *AuthService {
+	return &AuthService{db: db, userRepo: userRepo, redisClient: redisClient, sessions: sessions, portals: portals, useDefault: useDefaultOTP}
 }
 
-func (s *AuthService) Signup(ctx context.Context, signupSessionID, firstName, lastName, password string) (*models.User, error) {
-	firstName = strings.TrimSpace(firstName)
-	lastName = strings.TrimSpace(lastName)
-	if firstName == "" {
-		return nil, fmt.Errorf("%w: first name is required", apperrors.ErrInvalidInput)
+// SendOTP generates an OTP for the phone on the given portal and stores its hash
+// at otp:{userType}:{phone}.
+func (s *AuthService) SendOTP(ctx context.Context, userType, rawPhone string) error {
+	if _, ok := s.portals[userType]; !ok {
+		return fmt.Errorf("%w: unknown user type %q", apperrors.ErrInvalidInput, userType)
 	}
-	if lastName == "" {
-		return nil, fmt.Errorf("%w: last name is required", apperrors.ErrInvalidInput)
-	}
-	if len(password) < 8 {
-		return nil, fmt.Errorf("%w: password must be at least 8 characters", apperrors.ErrInvalidInput)
-	}
-
-	// Resolve the verified contact from the signup session
-	sessionKey := config.SignupSessionKeyPrefix + signupSessionID
-	contact, err := s.redisClient.Get(ctx, sessionKey)
+	phone, err := utils.NormalizePhone(rawPhone)
 	if err != nil {
-		return nil, apperrors.ErrSignupSessionNotFound
+		return err
 	}
 
-	isPhone := !strings.Contains(contact, "@")
-
-	user, err := s.userRepo.CreateUser(ctx, firstName, lastName, contact, password, isPhone)
+	ok, err := s.redisClient.SetNX(ctx, otpCooldownKey(userType, phone), 1, config.OTPResendCooldown)
 	if err != nil {
-		if strings.Contains(err.Error(), "duplicate") || strings.Contains(err.Error(), "unique") {
-			return nil, apperrors.ErrContactInUse
-		}
-		return nil, fmt.Errorf("failed to create user: %w", err)
+		return fmt.Errorf("failed to check otp cooldown: %w", err)
+	}
+	if !ok {
+		return apperrors.ErrOTPRateLimited
 	}
 
-	_ = s.redisClient.Del(ctx, sessionKey)
-	return user, nil
-}
-
-func (s *AuthService) Signin(ctx context.Context, email, password string) (string, *models.User, error) {
-	user, err := s.userRepo.FindByEmail(ctx, strings.TrimSpace(email))
+	otp, err := s.generateOTP()
 	if err != nil {
-		return "", nil, apperrors.ErrInvalidCredentials
+		return err
 	}
-
-	if !crypto.CheckPassword(password, user.PasswordHash) {
-		return "", nil, apperrors.ErrInvalidCredentials
+	entry, err := json.Marshal(models.OTPEntry{PhoneNumber: phone, UserType: userType, OTPHash: hashOTP(userType, phone, otp)})
+	if err != nil {
+		return fmt.Errorf("failed to encode otp: %w", err)
 	}
-
-	sessionID := uuid.New().String()
-	if err := s.redisClient.Set(ctx, config.SessionKeyPrefix+sessionID, user.ID.String(), config.SessionTTL); err != nil {
-		return "", nil, fmt.Errorf("failed to create session: %w", err)
+	if err := s.redisClient.Set(ctx, otpKey(userType, phone), entry, config.OTPTTL); err != nil {
+		return fmt.Errorf("failed to store otp: %w", err)
 	}
+	_ = s.redisClient.Del(ctx, otpAttemptsKey(userType, phone))
 
-	return sessionID, user, nil
-}
-
-func (s *AuthService) Signout(ctx context.Context, sessionID string) error {
-	return s.redisClient.Del(ctx, config.SessionKeyPrefix+sessionID)
-}
-
-func (s *AuthService) SendOTP(ctx context.Context, email, phone string) error {
-	target := resolveTarget(email, phone)
-	if target == "" {
-		return fmt.Errorf("%w: email or phone number is required", apperrors.ErrInvalidInput)
-	}
-
-	otpKey := config.OTPKeyPrefix + ":" + target
-	if err := s.redisClient.Set(ctx, otpKey, config.DefaultOTP, config.OTPTTL); err != nil {
-		return fmt.Errorf("failed to send otp: %w", err)
-	}
-	// TODO: dispatch OTP based on target type (email → email provider, phone → SMS provider)
+	// TODO: send the OTP by SMS
 	return nil
 }
 
-func (s *AuthService) VerifyOTP(ctx context.Context, email, phone, otp string) (string, error) {
-	target := resolveTarget(email, phone)
-	if target == "" {
-		return "", fmt.Errorf("%w: email or phone number is required", apperrors.ErrInvalidInput)
+// VerifyOTP checks the OTP, finds or creates the user and their account on the
+// portal, and creates a session.
+func (s *AuthService) VerifyOTP(ctx context.Context, userType, rawPhone, otp string) (*LoginResult, error) {
+	portal, ok := s.portals[userType]
+	if !ok {
+		return nil, fmt.Errorf("%w: unknown user type %q", apperrors.ErrInvalidInput, userType)
+	}
+	phone, err := utils.NormalizePhone(rawPhone)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.checkOTP(ctx, userType, phone, otp); err != nil {
+		return nil, err
 	}
 
-	otpKey := config.OTPKeyPrefix + ":" + target
-	value, err := s.redisClient.Get(ctx, otpKey)
-	if err != nil || value != otp {
-		return "", apperrors.ErrInvalidOTP
+	var sess *models.UserSession
+	var isNew bool
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		user, _, err := s.userRepo.WithTx(tx).FindOrCreateByPhone(ctx, phone)
+		if err != nil {
+			return err
+		}
+		sess, isNew, err = portal.LoginAccount(ctx, tx, user)
+		return err
+	})
+	if err != nil {
+		return nil, err
 	}
-	_ = s.redisClient.Del(ctx, otpKey)
-
-	signupSessionID := uuid.New().String()
-	sessionKey := config.SignupSessionKeyPrefix + signupSessionID
-	if err := s.redisClient.Set(ctx, sessionKey, target, config.SignupSessionTTL); err != nil {
-		return "", fmt.Errorf("failed to create signup session: %w", err)
+	if sess.Status != models.StatusActive {
+		return nil, apperrors.ErrAccountInactive
 	}
 
-	return signupSessionID, nil
+	sess.UserType = userType
+	sess.PhoneNumber = phone
+	sessionID, err := s.sessions.Create(ctx, sess)
+	if err != nil {
+		return nil, err
+	}
+	return &LoginResult{SessionID: sessionID, Session: sess, IsNewUser: isNew}, nil
 }
 
-// resolveTarget returns phone if provided, otherwise email.
-func resolveTarget(email, phone string) string {
-	phone = strings.TrimSpace(phone)
-	if phone != "" {
-		return phone
-	}
-	return strings.TrimSpace(email)
+func (s *AuthService) Logout(ctx context.Context, sess *models.UserSession) error {
+	return s.sessions.Delete(ctx, sess)
 }
 
-func (s *AuthService) SessionTTLSeconds() int {
-	return int(config.SessionTTL.Seconds())
+// checkOTP validates and consumes the OTP. After OTPMaxAttempts wrong tries the
+// OTP is deleted and the user must request a new one.
+func (s *AuthService) checkOTP(ctx context.Context, userType, phone, otp string) error {
+	key := otpKey(userType, phone)
+	raw, err := s.redisClient.Get(ctx, key)
+	if redisclient.IsNil(err) {
+		return apperrors.ErrOTPExpired
+	}
+	if err != nil {
+		return fmt.Errorf("failed to read otp: %w", err)
+	}
+	var entry models.OTPEntry
+	if err := json.Unmarshal([]byte(raw), &entry); err != nil {
+		return apperrors.ErrOTPExpired
+	}
+
+	expected := hashOTP(userType, phone, otp)
+	if entry.UserType != userType || subtle.ConstantTimeCompare([]byte(entry.OTPHash), []byte(expected)) != 1 {
+		attempts, err := s.redisClient.IncrWithTTL(ctx, otpAttemptsKey(userType, phone), config.OTPTTL)
+		if err != nil {
+			return fmt.Errorf("failed to record otp attempt: %w", err)
+		}
+		if attempts >= config.OTPMaxAttempts {
+			_ = s.redisClient.Del(ctx, key)
+			return apperrors.ErrOTPExpired
+		}
+		return apperrors.ErrInvalidOTP
+	}
+
+	_ = s.redisClient.Del(ctx, key)
+	_ = s.redisClient.Del(ctx, otpAttemptsKey(userType, phone))
+	return nil
+}
+
+func (s *AuthService) generateOTP() (string, error) {
+	if s.useDefault {
+		return config.DefaultOTP, nil
+	}
+	n, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
+	if err != nil {
+		return "", fmt.Errorf("failed to generate otp: %w", err)
+	}
+	return fmt.Sprintf("%06d", n.Int64()), nil
+}
+
+// hashOTP binds the OTP to the portal and phone so a stored hash is useless elsewhere.
+func hashOTP(userType, phone, otp string) string {
+	sum := sha256.Sum256([]byte(userType + ":" + phone + ":" + otp))
+	return hex.EncodeToString(sum[:])
+}
+
+func otpKey(userType, phone string) string { return config.OTPKeyPrefix + userType + ":" + phone }
+
+func otpAttemptsKey(userType, phone string) string {
+	return config.OTPAttemptsKeyPrefix + userType + ":" + phone
+}
+
+func otpCooldownKey(userType, phone string) string {
+	return config.OTPCooldownKeyPrefix + userType + ":" + phone
 }

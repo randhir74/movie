@@ -4,23 +4,25 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	goredis "github.com/redis/go-redis/v9"
 
 	"backend/config"
-	redisclient "backend/internal/common-pkg/redis"
-	"backend/internal/user/repository"
+	apperrors "backend/internal/common-pkg/errors"
+	"backend/internal/user/service"
 )
 
-func RequireAuth(rc *redisclient.Client, userRepo *repository.UserRepository) gin.HandlerFunc {
+// RequireSession authenticates a request for one portal using that portal's
+// cookie. The session is read from Redis only (no DB call) and stored in the
+// gin context under config.ContextSessionKey.
+func RequireSession(userType, cookieName string, sessions *service.SessionService) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		sessionID, err := c.Cookie(config.SessionCookieName)
-		if err != nil {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "missing session"})
+		sessionID, err := c.Cookie(cookieName)
+		if err != nil || sessionID == "" {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": apperrors.ErrUnauthenticated.Error()})
 			return
 		}
 
-		userIDStr, err := rc.Get(c.Request.Context(), config.SessionKeyPrefix+sessionID)
-		if err == goredis.Nil {
+		sess, err := sessions.Get(c.Request.Context(), sessionID)
+		if err == apperrors.ErrUnauthenticated {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "session expired or invalid"})
 			return
 		}
@@ -28,15 +30,12 @@ func RequireAuth(rc *redisclient.Client, userRepo *repository.UserRepository) gi
 			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "session lookup failed"})
 			return
 		}
-
-		user, err := userRepo.FindByID(c.Request.Context(), userIDStr)
-		if err != nil {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "user not found"})
+		if sess.UserType != userType {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": apperrors.ErrPortalMismatch.Error()})
 			return
 		}
 
-		c.Set(config.ContextUserIDKey, user.ID)
-		c.Set(config.ContextUserKey, user)
+		c.Set(config.ContextSessionKey, sess)
 		c.Next()
 	}
 }

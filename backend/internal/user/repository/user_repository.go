@@ -4,10 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
-	"backend/internal/common-pkg/crypto"
 	"backend/internal/user/models"
 )
 
@@ -19,29 +18,32 @@ func NewUserRepository(db *gorm.DB) *UserRepository {
 	return &UserRepository{db: db}
 }
 
-func (r *UserRepository) CreateUser(ctx context.Context, firstName, lastName, contact, password string, isPhone bool) (*models.User, error) {
-	hash, err := crypto.HashPassword(password)
-	if err != nil {
-		return nil, fmt.Errorf("failed to hash password: %w", err)
-	}
-
-	user := &models.User{ID: uuid.New(), FirstName: firstName, LastName: lastName, PasswordHash: hash}
-	if isPhone {
-		user.PhoneNumber = contact
-	} else {
-		user.Email = contact
-	}
-
-	if err := r.db.WithContext(ctx).Create(user).Error; err != nil {
-		return nil, fmt.Errorf("failed to create user: %w", err)
-	}
-
-	return user, nil
+// WithTx returns a copy of the repository that runs on the given transaction.
+func (r *UserRepository) WithTx(tx *gorm.DB) *UserRepository {
+	return &UserRepository{db: tx}
 }
 
-func (r *UserRepository) FindByEmail(ctx context.Context, email string) (*models.User, error) {
+// FindOrCreateByPhone returns the user for the phone, creating it if needed.
+// It is safe when two requests for the same phone run at the same time.
+// isNew reports whether this call created the user.
+func (r *UserRepository) FindOrCreateByPhone(ctx context.Context, phoneNumber string) (user *models.User, isNew bool, err error) {
+	user = &models.User{PhoneNumber: phoneNumber}
+	result := r.db.WithContext(ctx).
+		Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "phone_number"}}, DoNothing: true}).
+		Create(user)
+	if result.Error != nil {
+		return nil, false, fmt.Errorf("failed to create user: %w", result.Error)
+	}
+	if result.RowsAffected == 1 {
+		return user, true, nil
+	}
+	user, err = r.FindUserByPhone(ctx, phoneNumber)
+	return user, false, err
+}
+
+func (r *UserRepository) FindUserByPhone(ctx context.Context, phoneNumber string) (*models.User, error) {
 	var user models.User
-	if err := r.db.WithContext(ctx).Where("email = ?", email).First(&user).Error; err != nil {
+	if err := r.db.WithContext(ctx).Where("phone_number = ?", phoneNumber).First(&user).Error; err != nil {
 		return nil, err
 	}
 	return &user, nil

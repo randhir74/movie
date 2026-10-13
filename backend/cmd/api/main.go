@@ -74,7 +74,7 @@ func main() {
 
 	db := pg.DB()
 
-	if err := db.AutoMigrate(&models.User{}, &models.Idea{}); err != nil {
+	if err := db.AutoMigrate(&models.User{}, &models.InvestorUser{}); err != nil {
 		log.Fatalf("migration error: %v", err)
 	}
 
@@ -92,37 +92,37 @@ func main() {
 
 	// Repositories
 	userRepo := repository.NewUserRepository(db)
+	investorRepo := repository.NewInvestorRepository(db)
 
 	// Services
-	authSvc := service.NewAuthService(userRepo, rc)
+	sessionSvc := service.NewSessionService(rc)
+	portals := map[string]service.PortalAccount{
+		config.Investor: service.NewInvestorAccount(investorRepo),
+		// config.Partner: added with the partner login
+	}
+	useDefaultOTP := cfg.Server.Env == config.Local
+	authSvc := service.NewAuthService(db, userRepo, rc, sessionSvc, portals, useDefaultOTP)
 
 	// Controllers
-	authCtrl := controller.NewAuthController(authSvc)
+	authCtrl := controller.NewAuthController(authSvc, cfg.Server.Env != config.Local)
 
-	// Auth middleware
-	authMiddleware := middleware.RequireAuth(rc, userRepo)
+	// Auth middleware (one per portal; each reads its own cookie)
+	requireInvestor := middleware.RequireSession(config.Investor, config.InvestorSessionCookie, sessionSvc)
 
 	// Router
 	r := gin.Default()
 
 	api := r.Group("/api")
 	{
-		auth := api.Group("/auth")
+		investor := api.Group("/investor")
 		{
-			auth.POST("/signup", authCtrl.Signup)
-			auth.POST("/signin", authCtrl.Signin)
-			auth.POST("/signout", authMiddleware, authCtrl.Signout)
-			auth.GET("/me", authMiddleware, authCtrl.GetMe)
-			auth.POST("/otp/send", authCtrl.SendOTP)
-			auth.POST("/otp/verify", authCtrl.VerifyOTP)
-		}
+			auth := investor.Group("/auth")
+			auth.POST("/otp/send", authCtrl.SendInvestorOTP)
+			auth.POST("/otp/verify", authCtrl.VerifyInvestorOTP)
+			auth.POST("/logout", requireInvestor, authCtrl.InvestorLogout)
 
-		// ideas := api.Group("/ideas")
-		// {
-		// ideas.GET("", ideaCtrl.ListAll)
-		// /my must be registered before /:id
-		// ideas.GET("/my", authMiddleware, ideaCtrl.MyIdeas)
-		// }
+			investor.GET("/me", requireInvestor, authCtrl.GetMe)
+		}
 	}
 
 	log.Printf("starting server on :%s (env: %s)", cfg.Server.Port, cfg.Server.Env)
