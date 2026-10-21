@@ -72,7 +72,7 @@ func (s *AuthService) SendOTP(ctx context.Context, userType, rawPhone string) er
 		return fmt.Errorf("failed to check otp cooldown: %w", err)
 	}
 	if !ok {
-		return apperrors.ErrOTPRateLimited
+		return s.cooldownError(ctx, otpCooldownKey(userType, phone))
 	}
 
 	otp, err := s.generateOTP()
@@ -159,16 +159,27 @@ func (s *AuthService) checkOTP(ctx context.Context, userType, phone, otp string)
 		if err != nil {
 			return fmt.Errorf("failed to record otp attempt: %w", err)
 		}
-		if attempts >= int64(s.cfg.OTPMaxAttempts) {
+		remaining := s.cfg.OTPMaxAttempts - int(attempts)
+		if remaining <= 0 {
 			_ = s.redisClient.Del(ctx, key)
 			return apperrors.ErrOTPExpired
 		}
-		return apperrors.ErrInvalidOTP
+		return &apperrors.InvalidOTPError{AttemptsRemaining: remaining}
 	}
 
 	_ = s.redisClient.Del(ctx, key)
 	_ = s.redisClient.Del(ctx, otpAttemptsKey(userType, phone))
 	return nil
+}
+
+// cooldownError reports how long until another OTP may be requested. If the
+// remaining time can't be read, it falls back to the full cooldown.
+func (s *AuthService) cooldownError(ctx context.Context, cooldownKey string) error {
+	retryAfter, err := s.redisClient.TTL(ctx, cooldownKey)
+	if err != nil || retryAfter <= 0 {
+		retryAfter = s.cfg.OTPResendCooldown()
+	}
+	return &apperrors.OTPCooldownError{RetryAfter: retryAfter}
 }
 
 func (s *AuthService) generateOTP() (string, error) {

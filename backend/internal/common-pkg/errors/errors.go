@@ -1,6 +1,9 @@
 package errors
 
-import "errors"
+import (
+	"errors"
+	"time"
+)
 
 var (
 	// Auth errors
@@ -27,3 +30,21 @@ var (
 	ErrSignupSessionNotFound = errors.New("signup session not found or expired")
 	ErrContactInUse          = errors.New("email or phone number already in use")
 )
+
+// InvalidOTPError is a wrong OTP that can still be retried. It matches
+// ErrInvalidOTP with errors.Is and carries how many tries are left.
+type InvalidOTPError struct {
+	AttemptsRemaining int
+}
+
+func (e *InvalidOTPError) Error() string { return ErrInvalidOTP.Error() }
+func (e *InvalidOTPError) Unwrap() error { return ErrInvalidOTP }
+
+// OTPCooldownError means a new OTP was requested too soon. It matches
+// ErrOTPRateLimited with errors.Is and carries the wait before the next request.
+type OTPCooldownError struct {
+	RetryAfter time.Duration
+}
+
+func (e *OTPCooldownError) Error() string { return ErrOTPRateLimited.Error() }
+func (e *OTPCooldownError) Unwrap() error { return ErrOTPRateLimited }

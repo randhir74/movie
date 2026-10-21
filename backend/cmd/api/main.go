@@ -94,20 +94,20 @@ func main() {
 	investorRepo := repository.NewInvestorRepository(db)
 
 	// Services
-	sessionSvc := service.NewSessionService(rc, cfg.Auth.SessionTTL())
+	sessionService := service.NewSessionService(rc, cfg.Auth.SessionTTL())
 	portals := map[string]service.PortalAccount{
 		config.Investor: service.NewInvestorAccount(investorRepo),
 		// config.Partner: added with the partner login
 	}
-	authSvc := service.NewAuthService(db, userRepo, rc, sessionSvc, portals, cfg.Auth)
-	investorSvc := service.NewInvestorService(investorRepo, sessionSvc)
+	authService := service.NewAuthService(db, userRepo, rc, sessionService, portals, cfg.Auth)
+	investorService := service.NewInvestorService(investorRepo, sessionService)
 
 	// Controllers
-	authCtrl := controller.NewAuthController(authSvc, cfg.Auth)
-	investorCtrl := controller.NewInvestorController(investorSvc)
+	authCtrl := controller.NewAuthController(authService, cfg.Auth)
+	investorCtrl := controller.NewInvestorController(investorService)
 
 	// Auth middleware (one per portal; each reads its own cookie)
-	requireInvestor := middleware.RequireSession(config.Investor, config.InvestorSessionCookie, sessionSvc)
+	requireInvestor := middleware.RequireSession(config.Investor, config.InvestorSessionCookie, sessionService)
 
 	// Router
 	r := gin.Default()

@@ -13,7 +13,8 @@ type SendOTPRequest struct {
 
 type SendOTPResponse struct {
 	Message   string `json:"message"`
-	ExpiresIn int    `json:"expires_in"`
+	ExpiresIn int    `json:"expires_in"` // seconds until the OTP expires
+	ResendIn  int    `json:"resend_in"`  // seconds until another OTP may be requested
 }
 
 type VerifyOTPRequest struct {
@@ -35,21 +36,23 @@ type CreateInvestorRequest struct {
 }
 
 type MeResponse struct {
-	UserType  string    `json:"user_type"`
-	KYCStatus string    `json:"kyc_status"`
-	FirstName string    `json:"first_name"`
-	LastName  string    `json:"last_name"`
-	Status    string    `json:"status"`
-	CreatedAt time.Time `json:"created_at"`
+	UserType    string    `json:"user_type"`
+	PhoneNumber string    `json:"phone_number"` // E.164, e.g. +919876543210
+	KYCStatus   string    `json:"kyc_status"`
+	FirstName   string    `json:"first_name"`
+	LastName    string    `json:"last_name"`
+	Status      string    `json:"status"`
+	CreatedAt   time.Time `json:"created_at"`
 }
 
 func toMeResponse(sess *models.UserSession) MeResponse {
 	return MeResponse{
-		UserType:  sess.UserType,
-		KYCStatus: sess.KYCStatus,
-		FirstName: sess.FirstName,
-		LastName:  sess.LastName,
-		Status:    sess.Status,
-		CreatedAt: sess.CreatedAt,
+		UserType:    sess.UserType,
+		PhoneNumber: sess.PhoneNumber,
+		KYCStatus:   sess.KYCStatus,
+		FirstName:   sess.FirstName,
+		LastName:    sess.LastName,
+		Status:      sess.Status,
+		CreatedAt:   sess.CreatedAt,
 	}
 }

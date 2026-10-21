@@ -1,0 +1,165 @@
+/*
+ * One utility per Figma text style. Each sets family, size, line-height,
+ * tracking and weight — add a color separately: <h1 class="type-h1 text-fg">.
+ *
+ * Large styles scale down on small screens automatically, so a single class
+ * works on mobile and desktop. Works with variants: md:type-h2.
+ */
+
+/* ---------- Editorial (DM Serif Display) ---------- */
+
+@utility type-display-xl {
+  font-family: var(--font-serif);
+  font-size: 2.75rem; /* 44 */
+  line-height: 3rem;
+  letter-spacing: -0.03125rem;
+  @variant lg {
+    font-size: 5rem; /* 80 */
+    line-height: 5.25rem;
+    letter-spacing: -0.09375rem;
+  }
+}
+
+@utility type-display-l {
+  font-family: var(--font-serif);
+  font-size: 2.5rem; /* 40 */
+  line-height: 2.75rem;
+  letter-spacing: -0.03125rem;
+  @variant lg {
+    font-size: 3.75rem; /* 60 */
+    line-height: 4rem;
+    letter-spacing: -0.0625rem;
+  }
+}
+
+@utility type-h1 {
+  font-family: var(--font-serif);
+  font-size: 2rem; /* 32 */
+  line-height: 2.375rem;
+  letter-spacing: -0.015625rem;
+  @variant lg {
+    font-size: 2.75rem; /* 44 */
+    line-height: 3.125rem;
+    letter-spacing: -0.03125rem;
+  }
+}
+
+@utility type-h2 {
+  font-family: var(--font-serif);
+  font-size: 1.625rem; /* 26 */
+  line-height: 2rem;
+  @variant lg {
+    font-size: 2rem; /* 32 */
+    line-height: 2.375rem;
+    letter-spacing: -0.015625rem;
+  }
+}
+
+@utility type-film-l {
+  font-family: var(--font-serif);
+  font-size: 1.75rem; /* 28 */
+  line-height: 2rem;
+}
+
+@utility type-film-m {
+  font-family: var(--font-serif);
+  font-size: 1.25rem; /* 20 */
+  line-height: 1.5rem;
+}
+
+/* ---------- Interface (Inter) ---------- */
+
+@utility type-h3 {
+  font-family: var(--font-sans);
+  font-size: 1.25rem; /* 20 */
+  line-height: 1.75rem;
+  letter-spacing: -0.0125rem;
+  font-weight: 600;
+}
+
+@utility type-h4 {
+  font-family: var(--font-sans);
+  font-size: 1rem; /* 16 */
+  line-height: 1.5rem;
+  font-weight: 600;
+}
+
+@utility type-body-l {
+  font-family: var(--font-sans);
+  font-size: 1.125rem; /* 18 */
+  line-height: 1.75rem;
+}
+
+@utility type-body {
+  font-family: var(--font-sans);
+  font-size: 1rem; /* 16 */
+  line-height: 1.5rem;
+}
+
+@utility type-body-s {
+  font-family: var(--font-sans);
+  font-size: 0.875rem; /* 14 */
+  line-height: 1.25rem;
+}
+
+@utility type-label {
+  font-family: var(--font-sans);
+  font-size: 0.875rem; /* 14 */
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+
+@utility type-label-s {
+  font-family: var(--font-sans);
+  font-size: 0.75rem; /* 12 */
+  line-height: 1rem;
+  letter-spacing: 0.0125rem;
+  font-weight: 500;
+}
+
+/* Small caps-style eyebrow above section titles */
+@utility type-overline {
+  font-family: var(--font-sans);
+  font-size: 0.6875rem; /* 11 */
+  line-height: 1rem;
+  letter-spacing: 0.1rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+/* ---------- Financial figures (tabular so columns align) ---------- */
+
+@utility type-data-xl {
+  font-family: var(--font-sans);
+  font-size: 2.25rem; /* 36 */
+  line-height: 2.5rem;
+  letter-spacing: -0.05rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility type-data-l {
+  font-family: var(--font-sans);
+  font-size: 1.5rem; /* 24 */
+  line-height: 2rem;
+  letter-spacing: -0.025rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility type-data {
+  font-family: var(--font-sans);
+  font-size: 1rem; /* 16 */
+  line-height: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Brand ---------- */
+
+@utility type-wordmark {
+  font-family: var(--font-serif);
+  font-size: 1.75rem; /* 28 */
+  line-height: 2rem;
+  letter-spacing: -0.02rem;
+}

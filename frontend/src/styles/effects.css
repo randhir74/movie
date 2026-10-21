@@ -1,0 +1,10 @@
+/* Decorative backgrounds. Built from color tokens so they follow the palette. */
+
+/* Soft warm glow from the upper left — brand panels and hero sections. */
+@utility bg-spotlight {
+  background-image: radial-gradient(
+    ellipse 80% 60% at 30% 20%,
+    var(--color-tint-gold),
+    transparent 70%
+  );
+}

@@ -1,0 +1,26 @@
+/*
+ * Page rhythm. Margins follow the Figma grid:
+ *   mobile 20px · tablet 40px · desktop 64px side padding
+ */
+
+/* Centered page column with responsive side padding. Use on every page section's inner wrapper. */
+@utility page-container {
+  margin-inline: auto;
+  width: 100%;
+  max-width: var(--container-page);
+  padding-inline: 1.25rem;
+  @variant md {
+    padding-inline: 2.5rem;
+  }
+  @variant lg {
+    padding-inline: 4rem;
+  }
+}
+
+/* Vertical spacing between major page sections (80px mobile → 120px desktop). */
+@utility section-y {
+  padding-block: 5rem;
+  @variant lg {
+    padding-block: 7.5rem;
+  }
+}

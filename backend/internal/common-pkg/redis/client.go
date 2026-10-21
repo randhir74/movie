@@ -60,6 +60,12 @@ func (c *Client) SetNX(ctx context.Context, key string, value interface{}, ttl t
 	return c.rdb.SetNX(ctx, key, value, ttl).Result()
 }
 
+// TTL returns the key's remaining time to live. It is negative if the key does
+// not exist (-2ns) or has no expiry (-1ns), as reported by go-redis.
+func (c *Client) TTL(ctx context.Context, key string) (time.Duration, error) {
+	return c.rdb.TTL(ctx, key).Result()
+}
+
 // SetKeepTTL overwrites the value without changing the key's remaining TTL.
 func (c *Client) SetKeepTTL(ctx context.Context, key string, value interface{}) error {
 	return c.rdb.SetArgs(ctx, key, value, goredis.SetArgs{KeepTTL: true}).Err()

@@ -2,7 +2,10 @@ package controller
 
 import (
 	"errors"
+	"math"
 	"net/http"
+	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -50,18 +53,25 @@ func (ctrl *AuthController) sendOTP(c *gin.Context, userType string) {
 	}
 
 	if err := ctrl.authService.SendOTP(c.Request.Context(), userType, req.PhoneNumber); err != nil {
+		var cooldownErr *apperrors.OTPCooldownError
 		switch {
 		case errors.Is(err, apperrors.ErrInvalidInput):
 			c.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
-		case errors.Is(err, apperrors.ErrOTPRateLimited):
-			c.JSON(http.StatusTooManyRequests, gin.H{"error": err.Error()})
+		case errors.As(err, &cooldownErr):
+			resendIn := secondsRoundedUp(cooldownErr.RetryAfter)
+			c.Header("Retry-After", strconv.Itoa(resendIn))
+			c.JSON(http.StatusTooManyRequests, gin.H{"error": err.Error(), "resend_in": resendIn})
 		default:
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to send otp"})
 		}
 		return
 	}
 
-	c.JSON(http.StatusOK, SendOTPResponse{Message: "otp sent successfully", ExpiresIn: ctrl.cfg.OTPTTLSeconds})
+	c.JSON(http.StatusOK, SendOTPResponse{
+		Message:   "otp sent successfully",
+		ExpiresIn: ctrl.cfg.OTPTTLSeconds,
+		ResendIn:  ctrl.cfg.OTPResendCooldownSeconds,
+	})
 }
 
 func (ctrl *AuthController) verifyOTP(c *gin.Context, userType, cookieName string) {
@@ -73,7 +83,10 @@ func (ctrl *AuthController) verifyOTP(c *gin.Context, userType, cookieName strin
 
 	res, err := ctrl.authService.VerifyOTP(c.Request.Context(), userType, req.PhoneNumber, req.OTP)
 	if err != nil {
+		var invalidOTPErr *apperrors.InvalidOTPError
 		switch {
+		case errors.As(err, &invalidOTPErr):
+			c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error(), "attempts_remaining": invalidOTPErr.AttemptsRemaining})
 		case errors.Is(err, apperrors.ErrInvalidOTP), errors.Is(err, apperrors.ErrOTPExpired):
 			c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		case errors.Is(err, apperrors.ErrAccountInactive):
@@ -97,4 +110,10 @@ func (ctrl *AuthController) logout(c *gin.Context, cookieName string) {
 	c.SetSameSite(http.SameSiteLaxMode)
 	c.SetCookie(cookieName, config.EmptyString, -1, config.CookiePath, config.EmptyString, ctrl.cfg.SecureCookies, true)
 	c.JSON(http.StatusOK, gin.H{"message": "signed out"})
+}
+
+// secondsRoundedUp converts a wait time to whole seconds, never reporting 0 for a
+// wait that hasn't finished.
+func secondsRoundedUp(d time.Duration) int {
+	return int(math.Ceil(d.Seconds()))
 }
