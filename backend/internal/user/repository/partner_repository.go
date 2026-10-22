@@ -34,7 +34,6 @@ func (r *PartnerRepository) FindByUserID(ctx context.Context, userID string) (*m
 func (r *PartnerRepository) FindOrCreateByUserID(ctx context.Context, userID string) (partner *models.PartnerUser, isNew bool, err error) {
 	partner = &models.PartnerUser{
 		ID:        uuid.New(),
-		UserID:    uuid.MustParse(userID),
 		KYCStatus: config.KYCStatusNotStarted,
 		Status:    config.StatusActive,
 	}

@@ -69,6 +69,7 @@ const (
 	OTPCooldownKeyPrefix            = "otp_cooldown:"
 	OTPDigits                       = 6
 	DefaultOTP                      = "123456" // used only when auth.use_default_otp is true
+	MaxNameLength                   = 100
 	DefaultOTPTTLSeconds            = 300
 	DefaultOTPResendCooldownSeconds = 30
 	DefaultOTPMaxAttempts           = 5

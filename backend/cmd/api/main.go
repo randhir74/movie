@@ -73,7 +73,7 @@ func main() {
 
 	db := pg.DB()
 
-	if err := db.AutoMigrate(&models.User{}, &models.InvestorUser{}); err != nil {
+	if err := db.AutoMigrate(&models.PartnerUser{}, &models.InvestorUser{}); err != nil {
 		log.Fatalf("migration error: %v", err)
 	}
 
@@ -90,7 +90,6 @@ func main() {
 	defer rc.Close()
 
 	// Repositories
-	userRepo := repository.NewUserRepository(db)
 	investorRepo := repository.NewInvestorRepository(db)
 	partnerRepo := repository.NewPartnerRepository(db)
 
@@ -100,7 +99,7 @@ func main() {
 		config.Investor: service.NewInvestorAccount(investorRepo),
 		// config.Partner: added with the partner login
 	}
-	authService := service.NewAuthService(db, userRepo, rc, sessionService, portals, cfg.Auth)
+	authService := service.NewAuthService(db, rc, sessionService, portals, cfg.Auth)
 	investorService := service.NewInvestorService(investorRepo, sessionService)
 	partnerService := service.NewPartnerService(partnerRepo, sessionService)
 

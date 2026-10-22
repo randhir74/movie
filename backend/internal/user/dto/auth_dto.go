@@ -8,12 +8,15 @@ import (
 
 // --- Requests ---
 
+// Send exactly one of phone_number or email; the service decides which one is used.
 type SendOTPRequest struct {
 	PhoneNumber string `json:"phone_number"`
+	Email       string `json:"email"`
 }
 
 type VerifyOTPRequest struct {
 	PhoneNumber string `json:"phone_number"`
+	Email       string `json:"email"`
 	OTP         string `json:"otp"`
 }
 
@@ -21,8 +24,8 @@ type VerifyOTPRequest struct {
 
 type SendOTPResponse struct {
 	Message   string `json:"message"`
-	ExpiresIn int    `json:"expires_in"`  // seconds until OTP expires
-	ResendIn  int    `json:"resend_in"`   // seconds until resend is allowed
+	ExpiresIn int    `json:"expires_in"` // seconds until OTP expires
+	ResendIn  int    `json:"resend_in"`  // seconds until resend is allowed
 }
 
 type VerifyOTPResponse struct {
@@ -33,6 +36,7 @@ type MeResponse struct {
 	UserID      string    `json:"user_id"`
 	ProfileID   string    `json:"profile_id"`
 	PhoneNumber string    `json:"phone_number"`
+	Email       string    `json:"email"`
 	FirstName   string    `json:"first_name"`
 	LastName    string    `json:"last_name"`
 	KYCStatus   string    `json:"kyc_status"`
@@ -42,9 +46,9 @@ type MeResponse struct {
 
 func ToMeResponse(sess *models.UserSession) MeResponse {
 	return MeResponse{
-		UserID:      sess.UserID,
 		ProfileID:   sess.ProfileID,
 		PhoneNumber: sess.PhoneNumber,
+		Email:       sess.Email,
 		FirstName:   sess.FirstName,
 		LastName:    sess.LastName,
 		KYCStatus:   sess.KYCStatus,

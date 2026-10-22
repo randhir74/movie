@@ -40,7 +40,7 @@ func (s *SessionService) Create(ctx context.Context, sess *models.UserSession) (
 	if err := s.redisClient.Set(ctx, config.SessionKeyPrefix+sessionID, payload, s.ttl); err != nil {
 		return "", fmt.Errorf("failed to create session: %w", err)
 	}
-	if err := s.redisClient.SAddWithTTL(ctx, userSessionsKey(sess.UserType, sess.UserID), s.ttl, sessionID); err != nil {
+	if err := s.redisClient.SAddWithTTL(ctx, userSessionsKey(sess.UserType, sess.ProfileID), s.ttl, sessionID); err != nil {
 		return "", fmt.Errorf("failed to index session: %w", err)
 	}
 	sess.SessionID = sessionID
@@ -67,14 +67,14 @@ func (s *SessionService) Delete(ctx context.Context, sess *models.UserSession) e
 	if err := s.redisClient.Del(ctx, config.SessionKeyPrefix+sess.SessionID); err != nil {
 		return err
 	}
-	return s.redisClient.SRem(ctx, userSessionsKey(sess.UserType, sess.UserID), sess.SessionID)
+	return s.redisClient.SRem(ctx, userSessionsKey(sess.UserType, sess.ProfileID), sess.SessionID)
 }
 
 // UpdateUserSessions applies update to every live session of the user on the
 // given portal, keeping each session's remaining TTL. Call it whenever a field
 // served by /me changes (KYC status, name, account status).
-func (s *SessionService) UpdateUserSessions(ctx context.Context, userType, userID string, update func(*models.UserSession)) error {
-	setKey := userSessionsKey(userType, userID)
+func (s *SessionService) UpdateUserSessions(ctx context.Context, userType, profileID string, update func(*models.UserSession)) error {
+	setKey := userSessionsKey(userType, profileID)
 	sessionIDs, err := s.redisClient.SMembers(ctx, setKey)
 	if err != nil {
 		return fmt.Errorf("failed to list sessions: %w", err)
@@ -100,6 +100,6 @@ func (s *SessionService) UpdateUserSessions(ctx context.Context, userType, userI
 	return nil
 }
 
-func userSessionsKey(userType, userID string) string {
-	return config.UserSessionsKeyPrefix + userType + ":" + userID
+func userSessionsKey(userType, profileID string) string {
+	return config.UserSessionsKeyPrefix + userType + ":" + profileID
 }

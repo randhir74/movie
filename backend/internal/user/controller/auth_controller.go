@@ -65,7 +65,7 @@ func (ctrl *AuthController) sendOTP(c *gin.Context, userType string) {
 		return
 	}
 
-	if err := ctrl.authService.SendOTP(c.Request.Context(), userType, req.PhoneNumber); err != nil {
+	if err := ctrl.authService.SendOTP(c.Request.Context(), userType, req.PhoneNumber, req.Email); err != nil {
 		var cooldownErr *apperrors.OTPCooldownError
 		switch {
 		case errors.Is(err, apperrors.ErrInvalidInput):
@@ -94,7 +94,7 @@ func (ctrl *AuthController) verifyOTP(c *gin.Context, userType, cookieName strin
 		return
 	}
 
-	res, err := ctrl.authService.VerifyOTP(c.Request.Context(), userType, req.PhoneNumber, req.OTP)
+	res, err := ctrl.authService.VerifyOTP(c.Request.Context(), userType, req.PhoneNumber, req.Email, req.OTP)
 	if err != nil {
 		var invalidOTPErr *apperrors.InvalidOTPError
 		switch {

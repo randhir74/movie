@@ -7,10 +7,10 @@ import "time"
 // (see SessionService.UpdateUserSessions).
 type UserSession struct {
 	SessionID   string    `json:"-"`
-	UserID      string    `json:"user_id"`
 	UserType    string    `json:"user_type"`
 	ProfileID   string    `json:"profile_id"` // investor_users.id or partner_users.id
 	PhoneNumber string    `json:"phone_number"`
+	Email       string    `json:"email"`
 	FirstName   string    `json:"first_name"`
 	LastName    string    `json:"last_name"`
 	KYCStatus   string    `json:"kyc_status"`
@@ -18,9 +18,17 @@ type UserSession struct {
 	CreatedAt   time.Time `json:"created_at"`
 }
 
-// OTPEntry is stored in Redis at otp:{userType}:{phone}. Only a hash of the OTP is kept.
+// LoginIdentifier is what the user logs in with: a phone number or an email.
+type LoginIdentifier struct {
+	Type  string // config.PhoneNumber or config.Email
+	Value string // normalized: E.164 phone (+919876543210) or lower-case email
+}
+
+// OTPEntry is stored in Redis at otp:{userType}:{identifierType}:{value}.
+// Only a hash of the OTP is kept; exactly one of PhoneNumber/Email is set.
 type OTPEntry struct {
-	PhoneNumber string `json:"phone_number"`
+	PhoneNumber string `json:"phone_number,omitempty"`
+	Email       string `json:"email,omitempty"`
 	UserType    string `json:"user_type"`
 	OTPHash     string `json:"otp_hash"`
 }
