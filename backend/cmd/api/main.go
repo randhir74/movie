@@ -92,6 +92,7 @@ func main() {
 	// Repositories
 	userRepo := repository.NewUserRepository(db)
 	investorRepo := repository.NewInvestorRepository(db)
+	partnerRepo := repository.NewPartnerRepository(db)
 
 	// Services
 	sessionService := service.NewSessionService(rc, cfg.Auth.SessionTTL())
@@ -101,13 +102,16 @@ func main() {
 	}
 	authService := service.NewAuthService(db, userRepo, rc, sessionService, portals, cfg.Auth)
 	investorService := service.NewInvestorService(investorRepo, sessionService)
+	partnerService := service.NewPartnerService(partnerRepo, sessionService)
 
 	// Controllers
-	authCtrl := controller.NewAuthController(authService, cfg.Auth)
-	investorCtrl := controller.NewInvestorController(investorService)
+	authControl := controller.NewAuthController(authService, cfg.Auth)
+	investorController := controller.NewInvestorController(investorService)
+	PartnerController := controller.NewPartnerController(partnerService)
 
 	// Auth middleware (one per portal; each reads its own cookie)
 	requireInvestor := middleware.RequireSession(config.Investor, config.InvestorSessionCookie, sessionService)
+	requirePartner := middleware.RequireSession(config.Partner, config.PartnerSessionCookie, sessionService)
 
 	// Router
 	r := gin.Default()
@@ -117,12 +121,23 @@ func main() {
 		investor := api.Group("/investor")
 		{
 			auth := investor.Group("/auth")
-			auth.POST("/otp/send", authCtrl.SendInvestorOTP)
-			auth.POST("/otp/verify", authCtrl.VerifyInvestorOTP)
-			auth.POST("/logout", requireInvestor, authCtrl.InvestorLogout)
+			auth.POST("/otp/send", authControl.SendInvestorOTP)
+			auth.POST("/otp/verify", authControl.VerifyInvestorOTP)
+			auth.POST("/logout", requireInvestor, authControl.InvestorLogout)
 
-			investor.POST("/user", requireInvestor, investorCtrl.CreateUser)
-			investor.GET("/me", requireInvestor, authCtrl.GetMe)
+			investor.POST("/user", requireInvestor, investorController.CreateUser)
+			investor.GET("/me", requireInvestor, authControl.GetMe)
+		}
+
+		partner := api.Group("/partner")
+		{
+			auth := partner.Group("/auth")
+			auth.POST("/otp/send", authControl.SendPartnerOTP)
+			auth.POST("/otp/verify", authControl.VerifyPartnerOTP)
+			auth.POST("/logout", requirePartner, authControl.PartnerLogout)
+
+			partner.POST("/user", requirePartner, PartnerController.CreateUser)
+			partner.GET("/me", requirePartner, authControl.GetMe)
 		}
 	}
 

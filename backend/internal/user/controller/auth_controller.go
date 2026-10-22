@@ -11,6 +11,7 @@ import (
 
 	"backend/config"
 	apperrors "backend/internal/common-pkg/errors"
+	"backend/internal/user/dto"
 	"backend/internal/user/models"
 	"backend/internal/user/service"
 )
@@ -31,22 +32,34 @@ func (ctrl *AuthController) SendInvestorOTP(c *gin.Context) {
 	ctrl.sendOTP(c, config.Investor)
 }
 
+func (ctrl *AuthController) SendPartnerOTP(c *gin.Context) {
+	ctrl.sendOTP(c, config.Partner)
+}
+
 func (ctrl *AuthController) VerifyInvestorOTP(c *gin.Context) {
 	ctrl.verifyOTP(c, config.Investor, config.InvestorSessionCookie)
+}
+
+func (ctrl *AuthController) VerifyPartnerOTP(c *gin.Context) {
+	ctrl.verifyOTP(c, config.Partner, config.PartnerSessionCookie)
 }
 
 func (ctrl *AuthController) InvestorLogout(c *gin.Context) {
 	ctrl.logout(c, config.InvestorSessionCookie)
 }
 
+func (ctrl *AuthController) PartnerLogout(c *gin.Context) {
+	ctrl.logout(c, config.PartnerSessionCookie)
+}
+
 // GetMe serves /investor/me (and later /partner/me) from the session in Redis.
 func (ctrl *AuthController) GetMe(c *gin.Context) {
 	sess := c.MustGet(config.ContextSessionKey).(*models.UserSession)
-	c.JSON(http.StatusOK, toMeResponse(sess))
+	c.JSON(http.StatusOK, dto.ToMeResponse(sess))
 }
 
 func (ctrl *AuthController) sendOTP(c *gin.Context, userType string) {
-	var req SendOTPRequest
+	var req dto.SendOTPRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
 		return
@@ -67,7 +80,7 @@ func (ctrl *AuthController) sendOTP(c *gin.Context, userType string) {
 		return
 	}
 
-	c.JSON(http.StatusOK, SendOTPResponse{
+	c.JSON(http.StatusOK, dto.SendOTPResponse{
 		Message:   "otp sent successfully",
 		ExpiresIn: ctrl.cfg.OTPTTLSeconds,
 		ResendIn:  ctrl.cfg.OTPResendCooldownSeconds,
@@ -75,7 +88,7 @@ func (ctrl *AuthController) sendOTP(c *gin.Context, userType string) {
 }
 
 func (ctrl *AuthController) verifyOTP(c *gin.Context, userType, cookieName string) {
-	var req VerifyOTPRequest
+	var req dto.VerifyOTPRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
 		return
@@ -101,7 +114,7 @@ func (ctrl *AuthController) verifyOTP(c *gin.Context, userType, cookieName strin
 
 	c.SetSameSite(http.SameSiteLaxMode)
 	c.SetCookie(cookieName, res.SessionID, int(ctrl.cfg.SessionTTL().Seconds()), config.CookiePath, config.EmptyString, ctrl.cfg.SecureCookies, true)
-	c.JSON(http.StatusOK, VerifyOTPResponse{IsNewUser: res.IsNewUser})
+	c.JSON(http.StatusOK, dto.VerifyOTPResponse{IsNewUser: res.IsNewUser})
 }
 
 func (ctrl *AuthController) logout(c *gin.Context, cookieName string) {

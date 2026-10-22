@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -30,7 +31,8 @@ func (r *InvestorRepository) WithTx(tx *gorm.DB) *InvestorRepository {
 // (kyc_status=not_started, status=active) if needed. isNew reports whether it was created.
 func (r *InvestorRepository) FindOrCreateByUserID(ctx context.Context, userID string) (investor *models.InvestorUser, isNew bool, err error) {
 	investor = &models.InvestorUser{
-		UserID:    userID,
+		ID:        uuid.New(),
+		UserID:    uuid.MustParse(userID),
 		KYCStatus: config.KYCStatusNotStarted,
 		Status:    config.StatusActive,
 	}

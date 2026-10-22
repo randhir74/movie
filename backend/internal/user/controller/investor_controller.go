@@ -8,6 +8,7 @@ import (
 
 	"backend/config"
 	apperrors "backend/internal/common-pkg/errors"
+	"backend/internal/user/dto"
 	"backend/internal/user/models"
 	"backend/internal/user/service"
 )
@@ -23,14 +24,14 @@ func NewInvestorController(investorService *service.InvestorService) *InvestorCo
 // CreateUser completes the investor's signup after OTP login by setting their
 // name (and optionally email). It can be called only once.
 func (ctrl *InvestorController) CreateUser(c *gin.Context) {
-	var req CreateInvestorRequest
+	var req dto.CreateInvestorRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
 		return
 	}
 
 	sess := c.MustGet(config.ContextSessionKey).(*models.UserSession)
-	updated, err := ctrl.investorService.CompleteSignup(c.Request.Context(), sess, service.InvestorDetailsInput{
+	updated, err := ctrl.investorService.CompleteSignup(c.Request.Context(), sess, models.InvestorDetailsInput{
 		FirstName: req.FirstName,
 		LastName:  req.LastName,
 		Email:     req.Email,
@@ -47,5 +48,5 @@ func (ctrl *InvestorController) CreateUser(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, toMeResponse(updated))
+	c.JSON(http.StatusCreated, dto.ToMeResponse(updated))
 }

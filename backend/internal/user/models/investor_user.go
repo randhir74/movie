@@ -3,14 +3,16 @@ package models
 import (
 	"time"
 
+	"github.com/google/uuid"
+
 	"backend/config"
 )
 
 // InvestorUser is a user's account on the investor portal. It is created empty at
 // the first OTP login; name and email are filled in later.
 type InvestorUser struct {
-	ID        string    `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
-	UserID    string    `gorm:"type:uuid;not null;uniqueIndex" json:"user_id"`
+	ID        uuid.UUID `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
+	UserID    uuid.UUID `gorm:"type:uuid;not null;uniqueIndex" json:"user_id"`
 	FirstName *string   `json:"first_name"`
 	LastName  *string   `json:"last_name"`
 	Email     *string   `gorm:"uniqueIndex" json:"email"`
@@ -21,3 +23,9 @@ type InvestorUser struct {
 }
 
 func (i *InvestorUser) IsActive() bool { return i.Status == config.StatusActive }
+
+type InvestorDetailsInput struct {
+	FirstName string
+	LastName  string
+	Email     string // optional
+}
