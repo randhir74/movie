@@ -31,14 +31,14 @@ func TestUpdateUserSessionsUpdatesAllSessionsAndKeepsTTL(t *testing.T) {
 
 	var ids []string
 	for i := 0; i < 2; i++ {
-		id, err := svc.Create(ctx, &models.UserSession{UserID: "u1", UserType: config.Investor, KYCStatus: config.KYCStatusNotStarted, Status: config.StatusActive})
+		id, err := svc.Create(ctx, &models.UserSession{ProfileID: "u1", UserType: config.Investor, KYCStatus: config.KYCStatusNotStarted, Status: config.StatusActive})
 		if err != nil {
 			t.Fatal(err)
 		}
 		ids = append(ids, id)
 	}
 	// Another user's session must not change.
-	otherID, _ := svc.Create(ctx, &models.UserSession{UserID: "u2", UserType: config.Investor, KYCStatus: config.KYCStatusNotStarted})
+	otherID, _ := svc.Create(ctx, &models.UserSession{ProfileID: "u2", UserType: config.Investor, KYCStatus: config.KYCStatusNotStarted})
 
 	mr.FastForward(time.Hour)
 	err := svc.UpdateUserSessions(ctx, config.Investor, "u1", func(s *models.UserSession) { s.KYCStatus = config.KYCStatusVerified })
@@ -67,7 +67,7 @@ func TestUpdateUserSessionsDropsExpiredSessions(t *testing.T) {
 	ctx := context.Background()
 	svc, mr := newSessionService(t)
 
-	id, _ := svc.Create(ctx, &models.UserSession{UserID: "u1", UserType: config.Investor})
+	id, _ := svc.Create(ctx, &models.UserSession{ProfileID: "u1", UserType: config.Investor})
 	mr.Del(config.SessionKeyPrefix + id) // session expired
 
 	if err := svc.UpdateUserSessions(ctx, config.Investor, "u1", func(s *models.UserSession) {}); err != nil {
