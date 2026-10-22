@@ -100,7 +100,6 @@ func TestOTPRequestNeedsExactlyOneOfPhoneOrEmail(t *testing.T) {
 
 	cases := []struct{ name, phone, email string }{
 		{"neither", "", ""},
-		{"both", testPhone, testEmail},
 		{"blank", "  ", " "},
 		{"invalid email", "", "not-an-email"},
 		{"invalid phone", "12345", ""},

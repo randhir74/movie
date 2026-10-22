@@ -75,6 +75,12 @@ const (
 	DefaultOTPMaxAttempts           = 5
 )
 
+// On-call support access (static token from config: oncall.token)
+const (
+	OnCallTokenHeader    = "X-OnCall-Token"
+	MinOnCallTokenLength = 32
+)
+
 // Phone numbers
 const (
 	DefaultCountryCode = "91" // numbers without a country code are Indian

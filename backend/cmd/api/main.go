@@ -73,7 +73,7 @@ func main() {
 
 	db := pg.DB()
 
-	if err := db.AutoMigrate(&models.PartnerUser{}, &models.InvestorUser{}); err != nil {
+	if err := db.AutoMigrate(&models.PartnerUser{}, &models.InvestorUser{}, &models.Organization{}); err != nil {
 		log.Fatalf("migration error: %v", err)
 	}
 
@@ -92,6 +92,7 @@ func main() {
 	// Repositories
 	investorRepo := repository.NewInvestorRepository(db)
 	partnerRepo := repository.NewPartnerRepository(db)
+	organizationRepo := repository.NewOrganizationRepository(db)
 
 	// Services
 	sessionService := service.NewSessionService(rc, cfg.Auth.SessionTTL())
@@ -102,15 +103,18 @@ func main() {
 	authService := service.NewAuthService(db, rc, sessionService, portals, cfg.Auth)
 	investorService := service.NewInvestorService(investorRepo, sessionService)
 	partnerService := service.NewPartnerService(partnerRepo, sessionService)
+	organizationService := service.NewOrganizationService(organizationRepo)
 
 	// Controllers
 	authControl := controller.NewAuthController(authService, cfg.Auth)
 	investorController := controller.NewInvestorController(investorService)
 	PartnerController := controller.NewPartnerController(partnerService)
+	organizationController := controller.NewOrganizationController(organizationService)
 
 	// Auth middleware (one per portal; each reads its own cookie)
 	requireInvestor := middleware.RequireSession(config.Investor, config.InvestorSessionCookie, sessionService)
 	requirePartner := middleware.RequireSession(config.Partner, config.PartnerSessionCookie, sessionService)
+	requireOnCall := middleware.RequireOnCallToken(cfg.OnCall.Token)
 
 	// Router
 	r := gin.Default()
@@ -137,6 +141,12 @@ func main() {
 
 			partner.POST("/user", requirePartner, PartnerController.CreateUser)
 			partner.GET("/me", requirePartner, authControl.GetMe)
+		}
+
+		// On-call support APIs: static token in the X-OnCall-Token header (oncall.token)
+		oncall := api.Group("/oncall", requireOnCall)
+		{
+			oncall.PATCH("/organization/:id", organizationController.UpdateOrganization)
 		}
 	}
 

@@ -18,6 +18,10 @@ var (
 	// Profile errors
 	ErrProfileExists = errors.New("user details are already set")
 
+	// Organization errors
+	ErrOrganizationNotFound = errors.New("organization not found")
+	ErrDuplicateValue       = errors.New("value already used by another organization")
+
 	// Session errors
 	ErrUnauthenticated = errors.New("not authenticated")
 	ErrPortalMismatch  = errors.New("session does not belong to this portal")
