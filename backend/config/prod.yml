@@ -37,3 +37,6 @@ auth:
   session_ttl_hours: $AUTH_SESSION_TTL_HOURS                      # default 168
   use_default_otp: false
   secure_cookies: true
+
+oncall:
+  token: $ONCALL_TOKEN   # static token for on-call APIs (min 32 chars); empty disables them

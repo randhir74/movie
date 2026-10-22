@@ -38,3 +38,6 @@ auth:
   session_ttl_hours: 168
   use_default_otp: true    # every OTP is 123456; never enable outside local
   secure_cookies: false
+
+oncall:
+  token: "a0eegC2O7j2pHJlHSxzLFz5CptU8ulYK"  # static token for on-call APIs (min 32 chars); empty disables them

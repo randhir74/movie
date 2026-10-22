@@ -18,6 +18,13 @@ type Config struct {
 	Host     HostConfig     `mapstructure:"host"`
 	JWT      *JWTConfig     `mapstructure:"jwt"`
 	Auth     AuthConfig     `mapstructure:"auth"`
+	OnCall   OnCallConfig   `mapstructure:"oncall"`
+}
+
+// OnCallConfig holds the static token on-call engineers use for support APIs.
+// An empty token disables the on-call APIs.
+type OnCallConfig struct {
+	Token string `mapstructure:"token"`
 }
 
 // AuthConfig holds the login settings that differ per environment.
@@ -168,6 +175,10 @@ func validateConfig(cfg *Config) error {
 
 	if cfg.Auth.UseDefaultOTP && cfg.Server.Env != Local {
 		return fmt.Errorf("auth.use_default_otp is only allowed in %s", Local)
+	}
+
+	if token := cfg.OnCall.Token; token != EmptyString && len(token) < MinOnCallTokenLength {
+		return fmt.Errorf("oncall.token must be at least %d characters", MinOnCallTokenLength)
 	}
 
 	applyDefaults(cfg)
