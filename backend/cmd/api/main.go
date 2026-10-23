@@ -103,7 +103,7 @@ func main() {
 	authService := service.NewAuthService(db, rc, sessionService, portals, cfg.Auth)
 	investorService := service.NewInvestorService(investorRepo, sessionService)
 	partnerService := service.NewPartnerService(partnerRepo, sessionService)
-	organizationService := service.NewOrganizationService(organizationRepo)
+	organizationService := service.NewOrganizationService(db, organizationRepo)
 
 	// Controllers
 	authControl := controller.NewAuthController(authService, cfg.Auth)

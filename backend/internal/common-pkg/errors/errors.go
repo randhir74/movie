@@ -22,6 +22,10 @@ var (
 	ErrOrganizationNotFound = errors.New("organization not found")
 	ErrDuplicateValue       = errors.New("value already used by another organization")
 
+	// KYC errors
+	ErrKYCNotFound       = errors.New("kyc not found")
+	ErrDuplicateKYCValue = errors.New("value already used by another kyc")
+
 	// Session errors
 	ErrUnauthenticated = errors.New("not authenticated")
 	ErrPortalMismatch  = errors.New("session does not belong to this portal")

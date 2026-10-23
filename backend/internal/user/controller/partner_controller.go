@@ -6,8 +6,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"backend/config"
 	apperrors "backend/internal/common-pkg/errors"
+	"backend/internal/user/appctx"
 	"backend/internal/user/dto"
 	"backend/internal/user/models"
 	"backend/internal/user/service"
@@ -28,7 +28,11 @@ func (ctrl *PartnerController) CreateUser(c *gin.Context) {
 		return
 	}
 
-	sess := c.MustGet(config.ContextSessionKey).(*models.UserSession)
+	sess, err := appctx.GetSession(c)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
 	updated, err := ctrl.partnerService.CompleteSignup(c.Request.Context(), sess, models.PartnerDetailsInput{
 		OrgName: req.OrgName,
 		Email:   req.Email,

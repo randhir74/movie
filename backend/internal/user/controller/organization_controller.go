@@ -6,7 +6,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"backend/config"
 	apperrors "backend/internal/common-pkg/errors"
+	"backend/internal/user/appctx"
 	"backend/internal/user/dto"
 	"backend/internal/user/service"
 )
@@ -39,6 +41,28 @@ func (controller *OrganizationController) UpdateOrganization(c *gin.Context) {
 			c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
 		default:
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update organization"})
+		}
+		return
+	}
+
+	c.JSON(http.StatusOK, dto.ToOrganizationResponse(organization))
+}
+
+func (controller *OrganizationController) CreateOrganization(c *gin.Context, createOrganizationInput dto.CreateOrganizationInput) {
+	session, err := appctx.GetSession(c)
+	userType := session.UserType
+	if userType != config.Partner {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+	partnerID := session.ProfileID
+	organization, err := controller.organizationService.CreateOrganization(c.Request.Context(), partnerID, createOrganizationInput)
+	if err != nil {
+		switch {
+		case errors.Is(err, apperrors.ErrOrganizationNotFound):
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		default:
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get organization"})
 		}
 		return
 	}

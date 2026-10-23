@@ -11,8 +11,8 @@ import (
 
 	"backend/config"
 	apperrors "backend/internal/common-pkg/errors"
+	"backend/internal/user/appctx"
 	"backend/internal/user/dto"
-	"backend/internal/user/models"
 	"backend/internal/user/service"
 )
 
@@ -54,7 +54,11 @@ func (ctrl *AuthController) PartnerLogout(c *gin.Context) {
 
 // GetMe serves /investor/me (and later /partner/me) from the session in Redis.
 func (ctrl *AuthController) GetMe(c *gin.Context) {
-	sess := c.MustGet(config.ContextSessionKey).(*models.UserSession)
+	sess, err := appctx.GetSession(c)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
 	c.JSON(http.StatusOK, dto.ToMeResponse(sess))
 }
 
@@ -118,7 +122,11 @@ func (ctrl *AuthController) verifyOTP(c *gin.Context, userType, cookieName strin
 }
 
 func (ctrl *AuthController) logout(c *gin.Context, cookieName string) {
-	sess := c.MustGet(config.ContextSessionKey).(*models.UserSession)
+	sess, err := appctx.GetSession(c)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
 	_ = ctrl.authService.Logout(c.Request.Context(), sess)
 	c.SetSameSite(http.SameSiteLaxMode)
 	c.SetCookie(cookieName, config.EmptyString, -1, config.CookiePath, config.EmptyString, ctrl.cfg.SecureCookies, true)

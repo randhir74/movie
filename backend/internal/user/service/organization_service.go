@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 
 	"backend/config"
 	apperrors "backend/internal/common-pkg/errors"
@@ -17,11 +18,12 @@ import (
 )
 
 type OrganizationService struct {
+	db      *gorm.DB
 	orgRepo *repository.OrganizationRepository
 }
 
-func NewOrganizationService(orgRepo *repository.OrganizationRepository) *OrganizationService {
-	return &OrganizationService{orgRepo: orgRepo}
+func NewOrganizationService(db *gorm.DB, orgRepo *repository.OrganizationRepository) *OrganizationService {
+	return &OrganizationService{db: db, orgRepo: orgRepo}
 }
 
 func (s *OrganizationService) GetOrganizationByPartnerID(ctx context.Context, partnerID string) (*models.Organization, error) {
@@ -32,18 +34,42 @@ func (s *OrganizationService) GetOrganizationByPartnerID(ctx context.Context, pa
 	return organization, nil
 }
 
-func (s *OrganizationService) CreateOrganization(ctx context.Context, createOrganizationInput dto.CreateOrganizationInput) error {
-	organization := models.Organization{
-		OrgName:     createOrganizationInput.OrgName,
-		DisplayName: createOrganizationInput.DisplayName,
-		Email:       createOrganizationInput.Email,
-		Address:     createOrganizationInput.Address,
-		Website:     createOrganizationInput.Website,
-		Cin:         createOrganizationInput.Cin,
-		LLPin:       createOrganizationInput.LLPin,
-		GSTIn:       createOrganizationInput.GSTIn,
+func (s *OrganizationService) CreateOrganization(ctx context.Context, partnerID string, input dto.CreateOrganizationInput) (*models.Organization, error) {
+	parsedPartnerID, err := uuid.Parse(partnerID)
+	if err != nil {
+		return nil, fmt.Errorf("%w: invalid partner id", apperrors.ErrInvalidInput)
 	}
-	return s.orgRepo.CreateOrganization(ctx, &organization)
+
+	org := &models.Organization{
+		ID:            uuid.New(),
+		PartnerUserID: parsedPartnerID,
+		OrgName:       input.OrgName,
+		DisplayName:   input.DisplayName,
+		Email:         input.Email,
+		Address:       input.Address,
+		Website:       input.Website,
+		Cin:           input.Cin,
+		LLPin:         input.LLPin,
+		GSTIn:         input.GSTIn,
+	}
+
+	kyc := &models.KYC{
+		ID:               uuid.New(),
+		OrganizationID:   org.ID,
+		VerificationType: models.VerificationTypeOrganization,
+		Status:           models.KYCStatusPending,
+	}
+
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if _, err := s.orgRepo.WithTx(tx).CreateOrganization(ctx, org); err != nil {
+			return err
+		}
+		return s.orgRepo.WithTx(tx).CreateKYC(ctx, kyc)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return org, nil
 }
 
 // UpdateOrganization loads the organization, changes only the fields present in
@@ -105,7 +131,7 @@ func (s *OrganizationService) UpdateOrganization(ctx context.Context, organizati
 		org.OrgType = orgType
 	}
 
-	if err := s.orgRepo.UpdateOrganization(ctx, org); err != nil {
+	if _, err := s.orgRepo.UpdateOrganization(ctx, org); err != nil {
 		return nil, err
 	}
 	return org, nil

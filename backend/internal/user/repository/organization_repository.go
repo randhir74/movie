@@ -30,9 +30,13 @@ func NewOrganizationRepository(db *gorm.DB) *OrganizationRepository {
 	return &OrganizationRepository{db: db}
 }
 
+func (r *OrganizationRepository) WithTx(tx *gorm.DB) *OrganizationRepository {
+	return &OrganizationRepository{db: tx}
+}
+
 func (orgRepo *OrganizationRepository) GetByPartnerID(ctx context.Context, partnerID string) (*models.Organization, error) {
 	var organization *models.Organization
-	err := orgRepo.db.WithContext(ctx).Where("partner_id = ?", partnerID).First(&organization).Error
+	err := orgRepo.db.WithContext(ctx).Where("partner_user_id = ?", partnerID).First(&organization).Error
 	if err != nil {
 		return &models.Organization{}, err
 	}
@@ -50,25 +54,27 @@ func (orgRepo *OrganizationRepository) GetByEmail(ctx context.Context, email str
 	return organization, nil
 }
 
-func (orgRepo *OrganizationRepository) CreateOrganization(ctx context.Context, organization *models.Organization) error {
-	err := orgRepo.db.WithContext(ctx).Create(organization).Error
-	if err != nil {
-		return err
-	}
+func (r *OrganizationRepository) CreateKYC(ctx context.Context, kyc *models.KYC) error {
+	return r.db.WithContext(ctx).Create(kyc).Error
+}
 
-	return nil
+func (r *OrganizationRepository) CreateOrganization(ctx context.Context, organization *models.Organization) (*models.Organization, error) {
+	if err := r.db.WithContext(ctx).Create(organization).Error; err != nil {
+		return nil, err
+	}
+	return organization, nil
 }
 
 // UpdateOrganization saves all fields of the organization. Returns
 // ErrDuplicateValue (naming the field) if a unique value is already used by
 // another organization.
-func (orgRepo *OrganizationRepository) UpdateOrganization(ctx context.Context, organization *models.Organization) error {
+func (orgRepo *OrganizationRepository) UpdateOrganization(ctx context.Context, organization *models.Organization) (*models.Organization, error) {
 	err := orgRepo.db.WithContext(ctx).Save(organization).Error
 	if err != nil {
-		return mapUniqueViolation(err)
+		return nil, mapUniqueViolation(err)
 	}
 
-	return nil
+	return organization, nil
 }
 
 // GetByID returns the organization or ErrOrganizationNotFound.
