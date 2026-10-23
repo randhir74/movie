@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Accepted |
+| **Status** | Accepted · Amended by [0004](0004-verified-contacts-and-primary-identifier-per-portal.md) (primary identifier per portal) |
 | **Date** | 2026-10-23 |
 | **Deciders** | Product team |
 

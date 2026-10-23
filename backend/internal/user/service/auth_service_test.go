@@ -23,8 +23,8 @@ const (
 	testCooldown    = 30 * time.Second
 )
 
-// newOTPAuthService builds an AuthService for the OTP paths, which only use Redis.
-func newOTPAuthService(t *testing.T) (*AuthService, *miniredis.Miniredis) {
+// newOTPService builds an OTPService on miniredis that always sends DefaultOTP.
+func newOTPService(t *testing.T) (*OTPService, *miniredis.Miniredis) {
 	t.Helper()
 	mr := miniredis.RunT(t)
 	rc, err := redisclient.NewClient(redisclient.Config{Host: mr.Host(), Port: mr.Server().Addr().Port})
@@ -37,8 +37,16 @@ func newOTPAuthService(t *testing.T) (*AuthService, *miniredis.Miniredis) {
 		OTPMaxAttempts:           testMaxAttempts,
 		UseDefaultOTP:            true,
 	}
+	return NewOTPService(rc, cfg), mr
+}
+
+// newOTPAuthService builds an AuthService for the OTP paths, which only use Redis.
+// Its portals are nil, so tests must not reach a successful login.
+func newOTPAuthService(t *testing.T) (*AuthService, *miniredis.Miniredis) {
+	t.Helper()
+	otpService, mr := newOTPService(t)
 	portals := map[string]PortalAccount{config.Investor: nil}
-	return NewAuthService(nil, rc, nil, portals, cfg), mr
+	return NewAuthService(nil, otpService, nil, portals), mr
 }
 
 func TestSendOTPDuringCooldownReportsRemainingWait(t *testing.T) {
@@ -94,7 +102,7 @@ func TestVerifyOTPWrongCodeCountsDownAttempts(t *testing.T) {
 	}
 }
 
-func TestOTPRequestNeedsExactlyOneOfPhoneOrEmail(t *testing.T) {
+func TestOTPRequestNeedsAValidPhoneOrEmail(t *testing.T) {
 	ctx := context.Background()
 	svc, _ := newOTPAuthService(t)
 
@@ -121,7 +129,7 @@ func TestSendEmailOTPStoresNormalizedEntry(t *testing.T) {
 	if err := svc.SendOTP(ctx, config.Investor, "", testEmail); err != nil {
 		t.Fatal(err)
 	}
-	key := config.OTPKeyPrefix + config.Investor + ":" + config.Email + ":investor@example.com"
+	key := config.OTPKeyPrefix + config.Investor + ":" + config.OTPPurposeLogin + ":" + config.Email + ":investor@example.com"
 	raw, err := mr.Get(key)
 	if err != nil {
 		t.Fatalf("otp not stored under %s: %v", key, err)

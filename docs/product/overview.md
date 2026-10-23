@@ -56,7 +56,7 @@ proposals that have been checked, presented in a consistent, transparent format.
 
 | Area | Investor portal | Partner portal |
 | --- | --- | --- |
-| Login & signup (OTP) | Live | In development |
+| Login & signup (OTP) | Live | API: Live · UI: Planned |
 | Organization creation | — | In development |
 | KYC record (status `PENDING`) | Later (not in this release) | In development |
 
@@ -84,7 +84,7 @@ Definitions are proposed; targets are to be set once there is baseline data.
 
 | Measure | Definition |
 | --- | --- |
-| Partner activation | % of partner signups that create an organization within 7 days |
+| Partner activation | % of partner signups that submit organization details for KYC within 7 days |
 | KYC throughput | Median time from KYC `SUBMITTED` to `VERIFIED` or `REJECTED` |
 | Proposal review time | Median time from proposal submitted to first review decision |
 | Investor activation | % of investor signups that view at least one proposal's details |

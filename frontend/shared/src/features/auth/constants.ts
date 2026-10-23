@@ -20,7 +20,6 @@ export const OTP_LENGTH = 6;
 
 /** Mirror the binding limits in backend controller/auth_dto.go. */
 export const NAME_MAX_LENGTH = 100;
-export const EMAIL_MAX_LENGTH = 255;
 
 /** How a new user plans to use FilmXFund. Not sent to the backend yet. */
 export const ACCOUNT_INTENTS = ["invest", "raise"] as const;

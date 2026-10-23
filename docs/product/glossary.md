@@ -19,7 +19,10 @@ same thing, the one listed here wins.
 | **Fundraising** | The period in which an approved proposal accepts investments. | Planned |
 | **Funding target** | The amount, in INR, a proposal aims to raise. | Planned |
 | **Investment** | Money an investor commits to a fundraising proposal. | Planned |
-| **OTP** | One-time password: a 6-digit code sent to the user's phone (or email) to log in. | `otp:*` keys in Redis |
+| **OTP** | One-time password: a 6-digit code sent to the user's phone or email to log in or to verify a contact. | `otp:*` keys in Redis |
+| **Contact** | A user's mobile number or email. Stored only once verified with an OTP; unique within a portal. | `phone_number`, `email` |
+| **Primary identifier** | The contact a portal's login screen asks for first: email on the Partner portal, mobile number on the Investor portal. The other is always accepted. | — |
+| **Account status** | Whether a user may log in (`active`, `suspended`, `deleted`). Set only by the system or operations; unrelated to KYC. | `status` |
 | **Session** | A logged-in state for one portal, held in an HttpOnly cookie. A person can be logged in to both portals at once. | `inv_session_id`, `ptr_session_id` |
 | **On-call API** | Internal endpoints used by FilmXFund staff to correct data, protected by a static token. | `/api/oncall/*` |
 | **Projection** | A filmmaker's estimate of future figures. Always labelled as such; never shown as a result. | — |

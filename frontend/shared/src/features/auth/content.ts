@@ -78,9 +78,6 @@ export const authContent = {
     firstNameLabel: "First name",
     lastNameLabel: "Last name",
     nameHint: "As it appears on your PAN card — we’ll use it for verification later.",
-    emailLabel: "Email address",
-    emailOptional: "Optional",
-    emailHint: "We’ll send a link to verify this address.",
     intentLegend: "How will you use FilmXFund?",
     intentHint: "Choose one or both — you can add the other later from Settings.",
     intents: {
@@ -106,7 +103,6 @@ export const authContent = {
     firstNameRequired: "Enter your first name.",
     lastNameRequired: "Enter your last name.",
     nameTooLong: (maximum: number) => `Use ${maximum} characters or fewer.`,
-    emailInvalid: "Enter a valid email address, like name@example.com.",
     intentRequired: "Choose at least one option.",
     consentRequired: "Please accept the terms to continue.",
   },
@@ -119,7 +115,7 @@ export const authContent = {
     resendWait: (seconds: number) =>
       `Please wait ${seconds} seconds before requesting another code.`,
     accountInactive: "This account isn’t active. Contact support for help.",
-    emailInUse: "That email address is already used by another account.",
+    profileExists: "Your details are already saved. Continue to your dashboard.",
     sessionExpired: "Your session has expired. Please log in again.",
     generic: "Something went wrong on our side. Please try again.",
   },

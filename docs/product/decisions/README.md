@@ -9,5 +9,6 @@ and update the old one's status.
 | [0001](0001-separate-investor-and-partner-portals.md) | Separate investor and partner portals, each with its own web app | Accepted | 2026-10-23 |
 | [0002](0002-passwordless-otp-login.md) | Passwordless OTP login, one flow for login and signup | Accepted | 2026-10-23 |
 | [0003](0003-partner-organization-kyc-first.md) | Organization KYC for partners first; investor KYC later on the same model | Accepted | 2026-10-23 |
+| [0004](0004-verified-contacts-and-primary-identifier-per-portal.md) | Verified contacts only; partner portal leads with email, investor portal with phone | Accepted | 2026-10-23 |
 
 Template: `.claude/skills/product-docs/templates/decision-record.md`.

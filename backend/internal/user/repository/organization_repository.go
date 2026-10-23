@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 
@@ -16,7 +17,6 @@ import (
 // organizationUniqueFields maps the unique indexes on organizations to the API
 // field name, so a duplicate value can be reported precisely.
 var organizationUniqueFields = map[string]string{
-	"idx_organizations_email": "email",
 	"idx_organizations_cin":   "cin",
 	"idx_organizations_llpin": "llpin",
 	"idx_organizations_gstin": "gstin",
@@ -34,60 +34,43 @@ func (r *OrganizationRepository) WithTx(tx *gorm.DB) *OrganizationRepository {
 	return &OrganizationRepository{db: tx}
 }
 
-func (orgRepo *OrganizationRepository) GetByPartnerID(ctx context.Context, partnerID string) (*models.Organization, error) {
-	var organization *models.Organization
-	err := orgRepo.db.WithContext(ctx).Where("partner_user_id = ?", partnerID).First(&organization).Error
-	if err != nil {
-		return &models.Organization{}, err
-	}
-
-	return organization, nil
-}
-
-func (orgRepo *OrganizationRepository) GetByEmail(ctx context.Context, email string) (*models.Organization, error) {
-	var organization *models.Organization
-	err := orgRepo.db.WithContext(ctx).Where("email = ?", email).First(&organization).Error
-	if err != nil {
-		return &models.Organization{}, err
-	}
-
-	return organization, nil
-}
-
-func (r *OrganizationRepository) CreateKYC(ctx context.Context, kyc *models.KYC) error {
-	return r.db.WithContext(ctx).Create(kyc).Error
-}
-
-func (r *OrganizationRepository) CreateOrganization(ctx context.Context, organization *models.Organization) (*models.Organization, error) {
-	if err := r.db.WithContext(ctx).Create(organization).Error; err != nil {
-		return nil, err
+// CreateEmpty creates the partner's organization with no details; they are
+// added during KYC.
+func (r *OrganizationRepository) CreateEmpty(ctx context.Context, partnerUserID uuid.UUID) (*models.Organization, error) {
+	organization := &models.Organization{ID: uuid.New(), PartnerUserID: partnerUserID}
+	if err := r.db.WithContext(ctx).Omit("PartnerUser").Create(organization).Error; err != nil {
+		return nil, fmt.Errorf("failed to create organization: %w", err)
 	}
 	return organization, nil
 }
 
-// UpdateOrganization saves all fields of the organization. Returns
-// ErrDuplicateValue (naming the field) if a unique value is already used by
-// another organization.
-func (orgRepo *OrganizationRepository) UpdateOrganization(ctx context.Context, organization *models.Organization) (*models.Organization, error) {
-	err := orgRepo.db.WithContext(ctx).Save(organization).Error
-	if err != nil {
-		return nil, mapUniqueViolation(err)
-	}
-
-	return organization, nil
-}
-
-// GetByID returns the organization or ErrOrganizationNotFound.
-func (orgRepo *OrganizationRepository) GetByID(ctx context.Context, id string) (*models.Organization, error) {
+// GetByPartnerUserID returns the partner's organization or ErrOrganizationNotFound.
+func (r *OrganizationRepository) GetByPartnerUserID(ctx context.Context, partnerUserID uuid.UUID) (*models.Organization, error) {
 	var organization models.Organization
-	err := orgRepo.db.WithContext(ctx).Where("id = ?", id).First(&organization).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, apperrors.ErrOrganizationNotFound
-	}
-	if err != nil {
+	if err := firstOrError(r.db.WithContext(ctx), &organization, apperrors.ErrOrganizationNotFound, "partner_user_id = ?", partnerUserID); err != nil {
 		return nil, err
 	}
 	return &organization, nil
+}
+
+// GetByID returns the organization, with its partner (for the registered email),
+// or ErrOrganizationNotFound.
+func (r *OrganizationRepository) GetByID(ctx context.Context, id string) (*models.Organization, error) {
+	var organization models.Organization
+	if err := firstOrError(r.db.WithContext(ctx).Preload("PartnerUser"), &organization, apperrors.ErrOrganizationNotFound, "id = ?", id); err != nil {
+		return nil, err
+	}
+	return &organization, nil
+}
+
+// UpdateOrganization saves the organization's own fields (never its partner).
+// Returns ErrDuplicateValue (naming the field) if a unique value is already used
+// by another organization.
+func (r *OrganizationRepository) UpdateOrganization(ctx context.Context, organization *models.Organization) error {
+	if err := r.db.WithContext(ctx).Omit("PartnerUser").Save(organization).Error; err != nil {
+		return mapUniqueViolation(err)
+	}
+	return nil
 }
 
 // mapUniqueViolation turns a unique-index violation into ErrDuplicateValue,

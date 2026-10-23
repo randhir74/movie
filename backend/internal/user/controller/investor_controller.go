@@ -22,7 +22,7 @@ func NewInvestorController(investorService *service.InvestorService) *InvestorCo
 }
 
 // CreateUser completes the investor's signup after OTP login by setting their
-// name (and optionally email). It can be called only once.
+// name. It can be called only once.
 func (ctrl *InvestorController) CreateUser(c *gin.Context) {
 	var req dto.CreateInvestorRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -38,13 +38,12 @@ func (ctrl *InvestorController) CreateUser(c *gin.Context) {
 	updated, err := ctrl.investorService.CompleteSignup(c.Request.Context(), sess, models.InvestorDetailsInput{
 		FirstName: req.FirstName,
 		LastName:  req.LastName,
-		Email:     req.Email,
 	})
 	if err != nil {
 		switch {
 		case errors.Is(err, apperrors.ErrInvalidInput):
 			c.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
-		case errors.Is(err, apperrors.ErrProfileExists), errors.Is(err, apperrors.ErrEmailInUse):
+		case errors.Is(err, apperrors.ErrProfileExists):
 			c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
 		default:
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create user"})

@@ -6,25 +6,24 @@ import (
 )
 
 var (
-	// Auth errors
-	ErrInvalidCredentials = errors.New("invalid email or password")
-	ErrEmailInUse         = errors.New("email already in use")
-	ErrInvalidInput       = errors.New("invalid input")
-
-	// Idea errors
-	ErrIdeaNotFound = errors.New("idea not found")
-	ErrNotOwner     = errors.New("idea not found or not yours")
+	// Input errors
+	ErrInvalidInput = errors.New("invalid input")
 
 	// Profile errors
-	ErrProfileExists = errors.New("user details are already set")
+	ErrProfileExists    = errors.New("user details are already set")
+	ErrInvestorNotFound = errors.New("investor not found")
+	ErrPartnerNotFound  = errors.New("partner not found")
+
+	// Contact errors
+	ErrContactInUse      = errors.New("email or phone number already in use")
+	ErrContactAlreadySet = errors.New("this account already has a verified contact of this type")
 
 	// Organization errors
 	ErrOrganizationNotFound = errors.New("organization not found")
 	ErrDuplicateValue       = errors.New("value already used by another organization")
 
 	// KYC errors
-	ErrKYCNotFound       = errors.New("kyc not found")
-	ErrDuplicateKYCValue = errors.New("value already used by another kyc")
+	ErrKYCNotFound = errors.New("kyc not found")
 
 	// Session errors
 	ErrUnauthenticated = errors.New("not authenticated")
@@ -32,11 +31,9 @@ var (
 	ErrAccountInactive = errors.New("account is not active")
 
 	// OTP errors
-	ErrInvalidOTP            = errors.New("invalid otp")
-	ErrOTPExpired            = errors.New("otp expired or too many attempts, request a new one")
-	ErrOTPRateLimited        = errors.New("please wait before requesting another otp")
-	ErrSignupSessionNotFound = errors.New("signup session not found or expired")
-	ErrContactInUse          = errors.New("email or phone number already in use")
+	ErrInvalidOTP     = errors.New("invalid otp")
+	ErrOTPExpired     = errors.New("otp expired or too many attempts, request a new one")
+	ErrOTPRateLimited = errors.New("please wait before requesting another otp")
 )
 
 // InvalidOTPError is a wrong OTP that can still be retried. It matches
@@ -56,3 +53,15 @@ type OTPCooldownError struct {
 
 func (e *OTPCooldownError) Error() string { return ErrOTPRateLimited.Error() }
 func (e *OTPCooldownError) Unwrap() error { return ErrOTPRateLimited }
+
+// ContactInUseError means the phone number or email being added already belongs
+// to another account on the same portal. Accounts are never merged, so the user is
+// told to log in with that contact instead. It matches ErrContactInUse with errors.Is.
+type ContactInUseError struct {
+	ContactLabel string // "email" or "mobile number"
+}
+
+func (e *ContactInUseError) Error() string {
+	return "This " + e.ContactLabel + " is linked to another account. Log in with it instead."
+}
+func (e *ContactInUseError) Unwrap() error { return ErrContactInUse }

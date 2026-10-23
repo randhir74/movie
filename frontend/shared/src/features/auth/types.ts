@@ -28,7 +28,6 @@ export interface VerifyOtpResponse {
 export interface CreateInvestorRequest {
   first_name: string;
   last_name: string;
-  email?: string;
 }
 
 export interface Me {

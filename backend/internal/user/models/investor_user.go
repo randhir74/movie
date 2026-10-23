@@ -8,8 +8,9 @@ import (
 	"backend/config"
 )
 
-// InvestorUser is a user's account on the investor portal. It is created empty at
-// the first OTP login; name and email are filled in later.
+// InvestorUser is a user's account on the investor portal. It is created at
+// the first OTP login with the verified phone number or email; the name is set
+// at signup and the other contact can be added later, also by OTP.
 type InvestorUser struct {
 	ID          uuid.UUID `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
 	FirstName   *string   `json:"first_name"`
@@ -27,5 +28,4 @@ func (i *InvestorUser) IsActive() bool { return i.Status == config.StatusActive 
 type InvestorDetailsInput struct {
 	FirstName string
 	LastName  string
-	Email     string // optional
 }

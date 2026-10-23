@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"time"
 
-	pgcommon "backend/internal/common-pkg/postgres"
 	"backend/config"
+	pgcommon "backend/internal/common-pkg/postgres"
 )
 
 // Defaults for unset values are applied in config (see config.DefaultPG*).

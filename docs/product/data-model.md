@@ -18,9 +18,9 @@ partner_users ──1:1── organizations ──1:1── kyc (ORGANIZATION)
 
 | Entity | Purpose | Key fields | Status |
 | --- | --- | --- | --- |
-| **Investor user** | An account on the Investor portal | phone number, email, first/last name, KYC status, account status | Live |
-| **Partner user** | An account on the Partner portal | phone number, email, first/last name, account status | In development |
-| **Organization** | The legal entity a partner acts for | legal name, display name, type, email, CIN / LLPIN / GSTIN, address, website | In development |
+| **Investor user** | An account on the Investor portal | verified phone number and/or verified email (at least one), first/last name, KYC status, account status | Live |
+| **Partner user** | An account on the Partner portal | verified email and/or verified phone number (at least one), account status | In development |
+| **Organization** | The legal entity a partner acts for | legal name, display name, type, CIN / LLPIN / GSTIN, address, website (all collected during KYC); registered email = the partner's verified email | In development |
 | **KYC** | Verification record for an organization (now) or an individual (later) | verification type, status, rejection reason | In development |
 | **Film proposal** | A film project submitted for funding | see [Film proposals](features/film-proposals.md) | Planned |
 | **Investment** | An investor's commitment to a proposal | see [Investor discovery & investment](features/investor-discovery-and-investment.md) | Planned |
@@ -35,7 +35,8 @@ partner_users ──1:1── organizations ──1:1── kyc (ORGANIZATION)
 | `suspended` | Blocked by FilmXFund | No |
 | `deleted` | Closed | No |
 
-Account status controls **access**. It is separate from KYC, which controls **what the user may
+Account status controls **access**, and is set only by the system or operations (AUTH-021). New
+accounts start `active`. It is separate from KYC, which controls **what the user may
 do** (for example, submit a proposal or invest). A partner awaiting verification must still be able
 to log in to provide documents.
 
@@ -69,10 +70,15 @@ see [OQ-005](open-questions.md).
 `Draft → Submitted → Under review → (Changes requested) → Approved → Fundraising → Funded | Closed`,
 with `Rejected` as a terminal state. Defined in [Film proposals](features/film-proposals.md).
 
+### 2.5 Contacts
+
+A phone number or email is stored on a user only after it is verified with a one-time code
+([ADR 0004](decisions/0004-verified-contacts-and-primary-identifier-per-portal.md)). Each is unique
+within its portal and may be absent, but every user has at least one.
+
 ## 3. Known inconsistencies (to resolve)
 
 | Area | Issue | Tracked in |
 | --- | --- | --- |
 | KYC vocabulary | Investor accounts use `not_started / in_progress / under_review / verified / rejected`; the KYC table uses `PENDING / SUBMITTED / REQUIRES_ACTION / VERIFIED / REJECTED`. One vocabulary should be chosen. | [OQ-003](open-questions.md) |
-| Partner user | Model is mid-change: no phone/name columns yet, `status` has a unique index, defaults differ from the investor model. | [ORG implementation status](features/partner-onboarding.md#7-implementation-status) |
-| Organization identifiers | CIN, LLPIN and GSTIN are required and unique, but an organization has at most one of CIN/LLPIN, and individuals have neither. | [OQ-002](open-questions.md) |
+| Organization identifiers | CIN, LLPIN and GSTIN are optional and unique when present; which are required per organization type is undecided. | [OQ-002](open-questions.md) |

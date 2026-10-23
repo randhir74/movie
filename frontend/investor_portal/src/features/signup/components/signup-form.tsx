@@ -35,7 +35,6 @@ const intentIcons: Record<AccountIntent, LucideIcon> = {
 const defaultValues: SignupFormValues = {
   firstName: "",
   lastName: "",
-  email: "",
   // Signup creates an investor account today, so investing is pre-selected.
   intents: ["invest"],
   hasAcceptedTerms: false,
@@ -46,7 +45,7 @@ export interface SignupFormProps {
   phoneNumber: string;
 }
 
-/** Step 3 (new numbers only): name, email and intent, then create the account. */
+/** Step 3 (new numbers only): name and intent, then create the account. Email is added later, once verified. */
 export function SignupForm({ phoneNumber }: SignupFormProps) {
   const router = useRouter();
   const [isNavigating, startNavigation] = useTransition();
@@ -59,9 +58,9 @@ export function SignupForm({ phoneNumber }: SignupFormProps) {
   const isSubmitting = createInvestor.isPending || isNavigating;
 
   // The intent choice is collected for the UI only until the backend supports it.
-  const handleSubmit = form.handleSubmit(({ firstName, lastName, email }) => {
+  const handleSubmit = form.handleSubmit(({ firstName, lastName }) => {
     createInvestor.mutate(
-      { first_name: firstName, last_name: lastName, email: email || undefined },
+      { first_name: firstName, last_name: lastName },
       {
         onSuccess: () => {
           const destination = getRedirectPathFromLocation(
@@ -104,16 +103,6 @@ export function SignupForm({ phoneNumber }: SignupFormProps) {
           </div>
           <p className="field-hint">{content.nameHint}</p>
         </div>
-
-        <TextField
-          type="email"
-          label={content.emailLabel}
-          labelAside={<span className="type-label-s text-fg-subtle">{content.emailOptional}</span>}
-          autoComplete="email"
-          hint={content.emailHint}
-          error={errors.email?.message}
-          {...form.register("email")}
-        />
 
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-3 flex flex-col gap-1">

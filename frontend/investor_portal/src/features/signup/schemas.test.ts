@@ -32,17 +32,16 @@ describe("signupFormSchema", () => {
   const validValues = {
     firstName: "Ananya",
     lastName: "Krishnan",
-    email: "",
     intents: ["invest"],
     hasAcceptedTerms: true,
   };
 
-  it("accepts valid values with an empty email", () => {
+  it("accepts valid values", () => {
     expect(signupFormSchema.safeParse(validValues).success).toBe(true);
   });
 
   it.each([
-    ["an invalid email", { email: "nope" }],
+    ["a blank last name", { lastName: "" }],
     ["no intent", { intents: [] }],
     ["terms not accepted", { hasAcceptedTerms: false }],
     ["a blank first name", { firstName: "   " }],

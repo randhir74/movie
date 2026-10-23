@@ -55,7 +55,7 @@ export function getSignupErrorMessage(error: unknown): string {
     case HTTP_STATUS.unauthorized:
       return errors.sessionExpired;
     case HTTP_STATUS.conflict:
-      return errors.emailInUse;
+      return errors.profileExists;
     default:
       return errors.generic;
   }

@@ -3,7 +3,6 @@ import { z } from "zod";
 import {
   ACCOUNT_INTENTS,
   COUNTRY_DIALING_CODE,
-  EMAIL_MAX_LENGTH,
   MOBILE_NUMBER_FIRST_DIGITS,
   MOBILE_NUMBER_LENGTH,
   NAME_MAX_LENGTH,
@@ -49,10 +48,6 @@ const nameSchema = (requiredMessage: string) =>
 export const signupFormSchema = z.object({
   firstName: nameSchema(validation.firstNameRequired),
   lastName: nameSchema(validation.lastNameRequired),
-  email: z.union([
-    z.literal(""),
-    z.email(validation.emailInvalid).max(EMAIL_MAX_LENGTH, validation.emailInvalid),
-  ]),
   intents: z.array(z.enum(ACCOUNT_INTENTS)).min(1, validation.intentRequired),
   hasAcceptedTerms: z.boolean().refine((accepted) => accepted, validation.consentRequired),
 });

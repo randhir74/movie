@@ -39,7 +39,7 @@ How the product is put together, at the level product and engineering both need.
 | The API **rejects a session from the wrong portal** (`403 session does not belong to this portal`). | The real security boundary is the API, not the web app. |
 | A web app only calls its own portal's endpoints. | Keeps each app's surface small and auditable. |
 
-The same phone number may hold an account on both portals: an investor who is also a filmmaker
+The same phone number or email may hold an account on both portals: an investor who is also a filmmaker
 logs in to each portal separately and has two independent accounts.
 
 ## 3. Current implementation status
@@ -47,8 +47,9 @@ logs in to each portal separately and has two independent accounts.
 | Component | Status | Notes |
 | --- | --- | --- |
 | API: investor auth & signup | Live | `/api/investor/auth/*`, `/api/investor/user`, `/api/investor/me` |
-| API: partner auth & signup | In development | Routes exist; the partner account type is not yet registered, so login fails. See [Authentication](features/authentication.md#7-implementation-status). |
-| API: organizations & KYC | In development | Service creates an organization with a `PENDING` KYC record; not exposed through a partner endpoint yet. |
+| API: partner auth & signup | Live | `/api/partner/auth/*`, `/api/partner/me`; no signup details step. |
+| API: add a contact | Live | `/api/{portal}/contacts/otp/*` (signed in) |
+| API: organizations & KYC | In development | Organization + `PENDING` KYC are created at partner signup; KYC submission and review are not built. |
 | API: on-call organization update | Live | `PATCH /api/oncall/organization/:id` |
 | Investor web app | In development | Today `frontend/` is a single Next.js app containing both portals' routes; auth screens are built for the investor portal. |
 | Partner web app | Planned | To be split into its own app per ADR 0001. |

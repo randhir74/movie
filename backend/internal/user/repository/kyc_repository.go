@@ -1,12 +1,14 @@
 package repository
 
 import (
+	"context"
+	"fmt"
+
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+
 	apperrors "backend/internal/common-pkg/errors"
 	"backend/internal/user/models"
-	"context"
-	"errors"
-
-	"gorm.io/gorm"
 )
 
 type KYCRepository struct {
@@ -17,48 +19,22 @@ func NewKYCRepository(db *gorm.DB) *KYCRepository {
 	return &KYCRepository{db: db}
 }
 
-func (r *KYCRepository) FindByInvestorUserID(investorUserID string) (*models.KYC, error) {
-	var kyc *models.KYC
-	err := r.db.Where("investor_user_id = ?", investorUserID).First(&kyc).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, apperrors.ErrOrganizationNotFound
-	}
-	if err != nil {
-		return nil, err
-	}
-	return kyc, err
+func (r *KYCRepository) WithTx(tx *gorm.DB) *KYCRepository {
+	return &KYCRepository{db: tx}
 }
 
-func (r *KYCRepository) FindByPartnerUserID(partnerUserID string) (*models.KYC, error) {
-	var kyc *models.KYC
-	err := r.db.Where("partner_user_id = ?", partnerUserID).First(&kyc).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, apperrors.ErrOrganizationNotFound
+func (r *KYCRepository) Create(ctx context.Context, kyc *models.KYC) error {
+	if err := r.db.WithContext(ctx).Create(kyc).Error; err != nil {
+		return fmt.Errorf("failed to create kyc: %w", err)
 	}
-	if err != nil {
-		return nil, err
-	}
-	return kyc, err
+	return nil
 }
 
-func (r *KYCRepository) Create(ctx context.Context, kycDetails *models.KYC) (*models.KYC, error) {
-	err := r.db.WithContext(ctx).Create(kycDetails).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, apperrors.ErrKYCNotFound
-	}
-	if err != nil {
+// FindByOrganizationID returns the organization's KYC record or ErrKYCNotFound.
+func (r *KYCRepository) FindByOrganizationID(ctx context.Context, organizationID uuid.UUID) (*models.KYC, error) {
+	var kyc models.KYC
+	if err := firstOrError(r.db.WithContext(ctx), &kyc, apperrors.ErrKYCNotFound, "organization_id = ?", organizationID); err != nil {
 		return nil, err
 	}
-	return kycDetails, err
-}
-
-func (r *KYCRepository) Update(ctx context.Context, kycDetails *models.KYC) (*models.KYC, error) {
-	err := r.db.WithContext(ctx).Save(kycDetails).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, apperrors.ErrKYCNotFound
-	}
-	if err != nil {
-		return nil, err
-	}
-	return kycDetails, err
+	return &kyc, nil
 }

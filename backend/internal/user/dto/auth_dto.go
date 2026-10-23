@@ -8,7 +8,8 @@ import (
 
 // --- Requests ---
 
-// Send exactly one of phone_number or email; the service decides which one is used.
+// Send phone_number or email; if both are sent, phone_number is used. Used both
+// to log in and, signed in, to add a contact (/{portal}/contacts/otp/*).
 type SendOTPRequest struct {
 	PhoneNumber string `json:"phone_number"`
 	Email       string `json:"email"`
