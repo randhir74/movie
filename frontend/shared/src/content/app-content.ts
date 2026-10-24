@@ -4,7 +4,6 @@ export const appContent = {
     eyebrow: "404",
     title: "This scene was cut.",
     description: "The page you’re looking for doesn’t exist or has moved.",
-    action: "Explore films",
   },
   error: {
     title: "Something went wrong.",

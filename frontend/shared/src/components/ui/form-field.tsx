@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { CircleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { cn } from "@/lib/utils";
+import { cn } from "@filmxfund/shared/lib/utils";
 
 /** Ids that tie an input to its hint/error text for screen readers. */
 export function getFieldDescriptionIds(inputId: string) {

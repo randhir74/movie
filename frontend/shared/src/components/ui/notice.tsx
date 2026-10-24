@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 
-import { cn } from "@/lib/utils";
+import { cn } from "@filmxfund/shared/lib/utils";
 
 const toneClassNames = {
   neutral: "notice-neutral",

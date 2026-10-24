@@ -2,10 +2,10 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import type { Portal } from "@/config/routes";
+import type { Portal } from "@filmxfund/shared/config/routes";
 
 import { authApi } from "./api";
-import type { CreateInvestorRequest, VerifyOtpRequest } from "./types";
+import type { VerifyOtpRequest } from "./types";
 
 export const authKeys = {
   me: (portal: Portal) => ["auth", portal, "me"] as const,
@@ -26,14 +26,6 @@ export function useVerifyOtp(portal: Portal) {
   return useMutation({
     mutationFn: (body: VerifyOtpRequest) => authApi.verifyOtp(portal, body),
     onSuccess: () => qc.invalidateQueries({ queryKey: authKeys.me(portal) }),
-  });
-}
-
-export function useCreateInvestor() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: CreateInvestorRequest) => authApi.createInvestor(body),
-    onSuccess: (me) => qc.setQueryData(authKeys.me("investor"), me),
   });
 }
 

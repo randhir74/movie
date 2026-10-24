@@ -1,4 +1,4 @@
-import { PagePlaceholder } from "@/components/layout/page-placeholder";
+import { PagePlaceholder } from "@filmxfund/shared/components/layout/page-placeholder";
 
 export default function InvestorDashboardPage() {
   return (

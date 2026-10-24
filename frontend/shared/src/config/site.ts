@@ -2,8 +2,7 @@ import { routes } from "./routes";
 
 export const siteConfig = {
   name: "FilmXFund",
-  description:
-    "Discover reviewed film projects, read their budgets, terms and risks, and invest in the stories you believe in.",
+  /** This app's public URL; each portal app sets its own in .env. */
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   supportEmail: "support@filmxfund.com",
   legalLinks: {

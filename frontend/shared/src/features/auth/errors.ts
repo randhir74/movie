@@ -1,11 +1,12 @@
-import { ApiError } from "@/lib/api/client";
+import { ApiError } from "@filmxfund/shared/lib/api/client";
 
 import { authContent } from "./content";
 import { otpErrorFields } from "./types";
 
 const { errors } = authContent;
 
-const HTTP_STATUS = {
+/** Statuses the backend uses for auth errors. */
+export const HTTP_STATUS = {
   unauthorized: 401,
   forbidden: 403,
   conflict: 409,
@@ -43,19 +44,6 @@ export function getVerifyOtpErrorMessage(error: unknown): string {
     }
     case HTTP_STATUS.forbidden:
       return errors.accountInactive;
-    default:
-      return errors.generic;
-  }
-}
-
-export function getSignupErrorMessage(error: unknown): string {
-  if (!(error instanceof ApiError)) return errors.generic;
-
-  switch (error.status) {
-    case HTTP_STATUS.unauthorized:
-      return errors.sessionExpired;
-    case HTTP_STATUS.conflict:
-      return errors.profileExists;
     default:
       return errors.generic;
   }

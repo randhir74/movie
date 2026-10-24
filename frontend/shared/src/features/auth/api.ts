@@ -1,8 +1,7 @@
-import { apiFetch } from "@/lib/api/client";
-import type { Portal } from "@/config/routes";
+import { apiFetch } from "@filmxfund/shared/lib/api/client";
+import type { Portal } from "@filmxfund/shared/config/routes";
 
 import type {
-  CreateInvestorRequest,
   Me,
   SendOtpRequest,
   SendOtpResponse,
@@ -22,8 +21,4 @@ export const authApi = {
     apiFetch<{ message: string }>(`/${portal}/auth/logout`, { method: "POST" }),
 
   me: (portal: Portal) => apiFetch<Me>(`/${portal}/me`),
-
-  /** Completes signup for a new number after OTP verification. Callable once. */
-  createInvestor: (body: CreateInvestorRequest) =>
-    apiFetch<Me>("/investor/user", { method: "POST", body }),
 };

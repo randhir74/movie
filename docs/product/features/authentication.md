@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | API: Live (both portals) · Investor UI: Live (phone) · Partner UI: Planned |
+| **Status** | API: Live (both portals) · UI: Live (phone) in both portal apps |
 | **Portals** | Investor, Partner |
 | **Last reviewed** | 2026-10-23 |
 | **Related** | [ADR 0001](../decisions/0001-separate-investor-and-partner-portals.md) · [ADR 0002](../decisions/0002-passwordless-otp-login.md) · [ADR 0004](../decisions/0004-verified-contacts-and-primary-identifier-per-portal.md) |
@@ -78,7 +78,7 @@ Account settings ─▶ Add email / mobile number ─▶ Receive code ─▶ Ent
 
 | ID | Requirement | Portal | Status |
 | --- | --- | --- | --- |
-| AUTH-001 | A user logs in or signs up with a contact (mobile number or email) and a 6-digit one-time code; there are no passwords. | Both | API: Live · UI: investor phone Live, rest Planned |
+| AUTH-001 | A user logs in or signs up with a contact (mobile number or email) and a 6-digit one-time code; there are no passwords. | Both | API: Live · UI: phone Live in both portals, email Planned |
 | AUTH-002 | Indian mobile numbers only for now (+91, 10 digits, starting 6–9). Input accepts pasted formats such as `+91 98765 43210` or `098765 43210`. | Both | Live |
 | AUTH-003 | A code expires after **5 minutes**. The expiry shown to the user comes from the API, not from the app. | Both | Live |
 | AUTH-004 | A new code can be requested after **30 seconds**. The screen shows a countdown, then a "Resend code" action. | Both | Live |
@@ -137,8 +137,8 @@ Account settings ─▶ Add email / mobile number ─▶ Receive code ─▶ Ent
 
 | Screen | Investor portal | Partner portal |
 | --- | --- | --- |
-| Enter contact (+ invalid input state) | Built for mobile number; email option planned | Planned (email first) |
-| Enter code (+ incorrect-code and resend states) | Built | Planned |
+| Enter contact (+ invalid input state) | Built for mobile number; email option planned | Built for mobile number; email first planned |
+| Enter code (+ incorrect-code and resend states) | Built | Built |
 | Complete signup | Built (first/last name) | None: no details step |
 | Add a contact (signed in), incl. "linked to another account" | Planned | Planned |
 
@@ -154,5 +154,5 @@ Each auth screen shows which portal the user is in and links to the other portal
 | Contact errors | Adding a contact that another account holds: `409` with "This {email \| mobile number} is linked to another account. Log in with it instead." Adding a second contact of a type the account already has: `409`. |
 | Partner portal — API | Live. The first login creates the partner, an empty organization and its `PENDING` KYC record in one transaction; `/partner/me` shows `kyc_status: PENDING`. Verified end to end against a local instance. |
 | Investor portal — UI | Phone login and signup (name only). No "Use email instead" option (AUTH-013) or add-contact screen (AUTH-015) yet. |
-| Partner portal — UI | Not started; waits for the separate partner web app ([ADR 0001](../decisions/0001-separate-investor-and-partner-portals.md)). |
+| Partner portal — UI | Its own app (`frontend/partner_portal`). Phone login goes straight to the dashboard (no details step). Email-first login (AUTH-013) and add-contact (AUTH-015) screens not built yet. |
 | Code delivery | Codes are not yet delivered by SMS or email (no provider integrated); local development uses a fixed code. |

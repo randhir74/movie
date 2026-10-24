@@ -2,7 +2,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { LoaderCircle } from "lucide-react";
 import type { ComponentProps } from "react";
 
-import { cn } from "@/lib/utils";
+import { cn } from "@filmxfund/shared/lib/utils";
 
 /**
  * Maps props to the shared .btn classes in src/styles/components.css (the single

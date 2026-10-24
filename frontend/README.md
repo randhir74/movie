@@ -1,6 +1,16 @@
 # FilmXFund — Web
 
-Next.js frontend for FilmXFund. Talks to the Go API in `../backend`.
+The FilmXFund frontend: **two separate Next.js apps**, one per portal, plus a package they share.
+Both talk to the Go API in `../backend`. See [ADR 0001](../docs/product/decisions/0001-separate-investor-and-partner-portals.md).
+
+| Folder             | What it is                                                                | Dev URL               |
+| ------------------ | ------------------------------------------------------------------------- | --------------------- |
+| `investor_portal/` | Investor app: login, signup, dashboard, and (for now) the public pages    | http://localhost:3000 |
+| `partner_portal/`  | Partner (filmmaker) app: login, dashboard                                 | http://localhost:3001 |
+| `shared/`          | `@filmxfund/shared`: design system, styles, API client, login flow, utils | —                     |
+
+It is one pnpm workspace: one install, one lockfile, one version of each dependency (the `catalog`
+in `pnpm-workspace.yaml`), and the lint/format/test tooling at this folder's root.
 
 ## Stack
 
@@ -8,7 +18,7 @@ Next.js frontend for FilmXFund. Talks to the Go API in `../backend`.
 | ------------- | --------------------------------------------------------------- |
 | Framework     | Next.js 16 (App Router, Cache Components, Turbopack), React 19  |
 | Language      | TypeScript (strict)                                             |
-| Styling       | Tailwind CSS v4 — shared tokens and classes in `src/styles/`    |
+| Styling       | Tailwind CSS v4 — tokens and classes in `shared/src/styles/`    |
 | Fonts         | DM Serif Display (editorial) + Inter (UI, data) via `next/font` |
 | Server state  | TanStack Query                                                  |
 | Forms         | React Hook Form + Zod                                           |
@@ -21,19 +31,27 @@ Next.js frontend for FilmXFund. Talks to the Go API in `../backend`.
 
 ```bash
 pnpm install
-cp .env.example .env.local   # BACKEND_URL defaults to http://localhost:8080
-pnpm dev                     # http://localhost:3000 — run the Go API alongside
+cp investor_portal/.env.example investor_portal/.env.local
+cp partner_portal/.env.example partner_portal/.env.local
+pnpm dev                     # both apps; run the Go API alongside
 ```
 
 Locally the backend accepts OTP `123456` (`auth.use_default_otp` in `backend/config/local.yml`).
 
-| Script            | What it does                                   |
-| ----------------- | ---------------------------------------------- |
-| `pnpm dev`        | Dev server                                     |
-| `pnpm build`      | Production build                               |
-| `pnpm check`      | Lint + typecheck + unit tests (run before PRs) |
-| `pnpm test:watch` | Vitest in watch mode                           |
-| `pnpm format`     | Prettier                                       |
+Portals and their ports are configured once in `portals.config.mjs`. Every task below runs for
+all portals, or only the ones you name — e.g. `pnpm dev partner_portal`:
+
+| Script                 | What it does                                                 |
+| ---------------------- | ------------------------------------------------------------ |
+| `pnpm dev [portal…]`   | Dev servers with hot reload                                  |
+| `pnpm build [portal…]` | Production build, ready to run (static assets copied in)     |
+| `pnpm start [portal…]` | Run the production builds (`pnpm build` first)               |
+| `pnpm check`           | Lint + typecheck + unit tests, all packages (run before PRs) |
+| `pnpm test:watch`      | Vitest in watch mode                                         |
+| `pnpm format`          | Prettier                                                     |
+
+Output from several portals is prefixed with the portal's name; Ctrl+C stops them all. The runner
+is `scripts/portals.mjs`.
 
 ## How it talks to the backend
 
@@ -51,63 +69,64 @@ Server Components ── serverFetch() ─────▶ Go API (forwards the r
 
 ## Auth
 
-Phone number + OTP only. One flow for login and signup:
+Mobile number + OTP. One flow for login and signup, shared by both apps (`LoginFlow` in
+`shared/src/features/auth`); each app passes its portal:
 
 1. `POST /api/{portal}/auth/otp/send` with the phone number
 2. `POST /api/{portal}/auth/otp/verify` → sets the session cookie, returns `{ is_new_user }`
-3. Existing user → `?next=` or the dashboard. New user → `/signup` → `POST /api/investor/user`
+3. Then:
+   - **Investor:** existing user → `?next=` or `/dashboard`; new number → `/signup` →
+     `POST /api/investor/user`.
+   - **Partner:** straight to `/dashboard`; the backend creates the organization and its `PENDING`
+     KYC at first login, so there is no details step.
 
 Route protection has two layers:
 
-- `src/proxy.ts` (Next 16's name for middleware): **optimistic** — redirects to `/login?next=…` when
-  the portal's cookie is missing.
-- `SessionGate` / `requireSession()` (`src/features/auth`): **authoritative** — calls `/me` and redirects
-  if the session is invalid or expired.
+- Each app's `src/proxy.ts` (Next 16's name for middleware): **optimistic** — redirects to
+  `/login?next=…` when that portal's cookie is missing (`redirectSignedOutVisitor`).
+- `SessionGate` / `requireSession()`: **authoritative** — calls `/me` and redirects if the session is
+  invalid or expired. The investor app's `InvestorSessionGate` also sends unfinished signups to
+  `/signup`.
 
 ## Project structure
 
 ```
-src/
-├── app/                      Routes only — keep pages thin
-│   ├── (marketing)/          Public + SEO: landing, /films, /films/[slug]
-│   ├── (auth)/               /login, /signup
-│   ├── investor/             Authenticated investor portal
-│   ├── partner/              Authenticated filmmaker portal
-│   ├── layout.tsx            Fonts, metadata, providers
-│   ├── error.tsx, not-found.tsx
-├── styles/                   Shared styling — see "Styling" below
-│   ├── globals.css             entry (imported once in app/layout.tsx)
-│   ├── tokens.css              colors, fonts, radius, widths
-│   ├── base.css                body, focus ring, selection
-│   ├── typography.css          type-* classes (one per Figma text style)
-│   ├── layout.css              page-container, section-y
-│   └── components.css          btn, card, field, link
-├── components/
-│   ├── ui/                   Design-system primitives (Button, Input, Badge…) — no business logic
-│   ├── layout/               Navigation, footers, shells
-│   └── brand/                Logo
-├── features/<domain>/        Everything for one domain, colocated:
-│   ├── api.ts                  endpoint calls
-│   ├── hooks.ts                TanStack Query hooks (client)
-│   ├── schemas.ts              Zod schemas for forms/inputs
-│   ├── types.ts                DTOs mirroring backend controller/*_dto.go
-│   ├── constants.ts            domain rules (lengths, country code)
-│   ├── content.ts              all user-facing copy for the feature
-│   ├── errors.ts               ApiError -> user message
-│   ├── session.ts / *.server   server-only helpers
-│   └── components/             components specific to this domain
-├── lib/                      Framework-agnostic helpers: api clients, env, formatting, hooks, cn()
-├── content/                  App-wide copy (404, error page)
-├── config/                   routes, site metadata
-├── providers/                Client context providers
-└── proxy.ts                  Edge route guard
+frontend/
+├── package.json, pnpm-workspace.yaml   Workspace scripts and the dependency catalog
+├── eslint.config.mjs, .prettierrc.json, vitest.config.mts, tsconfig.base.json
+├── shared/src/                 @filmxfund/shared — used by both apps
+│   ├── styles/                   All CSS — see "Styling" below
+│   ├── components/ui/            Design-system primitives (Button, TextField, Badge…)
+│   ├── components/layout/        AppRoot (fonts, providers), error/404/legal page bodies
+│   ├── components/brand/         Logo
+│   ├── features/auth/            Login flow, session helpers, route guard
+│   ├── lib/                      API clients, env, formatting, hooks, cn()
+│   ├── config/                   Routes every app has (/, /login, /dashboard, legal), site facts
+│   ├── content/                  App-wide copy (404, error page)
+│   └── providers/                Client context providers
+├── shared/next-config.mjs      The Next.js config both apps use
+├── investor_portal/src/
+│   ├── app/                      (marketing) /, /films, legal · (auth) /login, /signup · /dashboard
+│   ├── features/signup/          Investor signup (name), InvestorSessionGate
+│   ├── config/portal.ts          PORTAL = "investor", investor-only routes
+│   ├── content/portal-content.ts Investor-specific copy
+│   └── proxy.ts
+└── partner_portal/src/
+    ├── app/                      (auth) /login · /dashboard · legal · / redirects to /dashboard
+    ├── config/portal.ts          PORTAL = "partner"
+    ├── content/portal-content.ts Partner-specific copy
+    └── proxy.ts
 ```
 
-Add new domains as `features/films`, `features/investments`, `features/proposals`, etc.
+Each app's own code is imported as `@/…`; shared code as `@filmxfund/shared/…` (inside `shared`
+too, never `@/`).
+
+**Where does new code go?** Used by one portal → that app's `src/features/<domain>`. Used by both →
+`shared/src`. Don't import one app from the other.
 
 ## Styling
 
-All shared styles live in `src/styles/`. If a style appears on two screens, give it a class there
+All styles live in `shared/src/styles/`; each app's `app/globals.css` only imports them. If a style appears on two screens, give it a class there
 instead of repeating utilities in each component.
 
 | Need         | Use                                                                                                                                                                                                                                           |
@@ -148,19 +167,23 @@ The full rulebook is the project skill at `.claude/skills/frontend-conventions/S
 
 - **Server Components by default.** Add `"use client"` only for interactivity.
 - **Cache Components is on.** Anything that reads cookies or the session must render inside
-  `<Suspense>` (see `app/investor/layout.tsx`). Public pages prerender into a static shell.
+  `<Suspense>` (see `app/dashboard/layout.tsx`). Public pages prerender into a static shell.
 - **No hex codes or one-off sizes in components.** Use the tokens and classes above. Gold is for
   primary actions and highlights only; status colours only carry meaning.
 - **Money:** amounts are rupees; format with `formatINR` / `formatINRCompact` (`₹4.20 Cr`).
   Never present projections as results.
-- **Paths:** import from `@/config/routes` rather than hard-coding URLs.
+- **Paths:** import from `@filmxfund/shared/config/routes` or the app's `@/config/portal`
+  rather than hard-coding URLs.
 - Next.js 16 differs from older versions — check `node_modules/next/dist/docs/` (see `AGENTS.md`).
 
 ## Docker
 
+One image per app, built from this folder:
+
 ```bash
-docker build --build-arg BACKEND_URL=http://api:8080 -t filmxfund-web .
-docker run -p 3000:3000 filmxfund-web
+docker build --build-arg APP=investor_portal --build-arg BACKEND_URL=http://api:8080 -t filmxfund-investor .
+docker build --build-arg APP=partner_portal  --build-arg BACKEND_URL=http://api:8080 -t filmxfund-partner .
+docker run -p 3000:3000 filmxfund-investor
 ```
 
 `BACKEND_URL` is a build arg because rewrites are compiled into the build output.

@@ -1,7 +1,7 @@
 import { CircleHelp } from "lucide-react";
 
-import { Logo } from "@/components/brand/logo";
-import { siteConfig } from "@/config/site";
+import { Logo } from "@filmxfund/shared/components/brand/logo";
+import { siteConfig } from "@filmxfund/shared/config/site";
 
 import { authContent } from "../content";
 

@@ -1,8 +1,8 @@
 import Link from "next/link";
 
-import { routes } from "@/config/routes";
-import { siteConfig } from "@/config/site";
-import { cn } from "@/lib/utils";
+import { routes } from "@filmxfund/shared/config/routes";
+import { siteConfig } from "@filmxfund/shared/config/site";
+import { cn } from "@filmxfund/shared/lib/utils";
 
 export interface LogoProps {
   className?: string;

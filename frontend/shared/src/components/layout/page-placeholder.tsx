@@ -1,4 +1,4 @@
-import { appContent } from "@/content/app-content";
+import { appContent } from "@filmxfund/shared/content/app-content";
 
 export interface PagePlaceholderProps {
   title: string;

@@ -1,9 +1,11 @@
 import { redirect } from "next/navigation";
 
-import { routes } from "@/config/routes";
+import { routes } from "@filmxfund/shared/config/routes";
+import { getSession } from "@filmxfund/shared/features/auth/session";
 
-import { AUTH_PORTAL } from "../constants";
-import { getSession, hasCompletedProfile } from "../session";
+import { PORTAL } from "@/config/portal";
+
+import { hasCompletedProfile } from "../profile";
 import { SignupForm } from "./signup-form";
 
 /**
@@ -11,8 +13,8 @@ import { SignupForm } from "./signup-form";
  * Request-time: render inside <Suspense>.
  */
 export async function SignupGate() {
-  const me = await getSession(AUTH_PORTAL);
+  const me = await getSession(PORTAL);
   if (!me) redirect(routes.login);
-  if (hasCompletedProfile(me)) redirect(routes[AUTH_PORTAL].dashboard);
+  if (hasCompletedProfile(me)) redirect(routes.dashboard);
   return <SignupForm phoneNumber={me.phone_number} />;
 }

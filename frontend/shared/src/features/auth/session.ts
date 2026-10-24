@@ -2,9 +2,9 @@ import "server-only";
 
 import { redirect } from "next/navigation";
 
-import { routes, type Portal } from "@/config/routes";
-import { ApiError } from "@/lib/api/client";
-import { serverFetch } from "@/lib/api/server";
+import { routes, type Portal } from "@filmxfund/shared/config/routes";
+import { ApiError } from "@filmxfund/shared/lib/api/client";
+import { serverFetch } from "@filmxfund/shared/lib/api/server";
 
 import type { Me } from "./types";
 
@@ -29,9 +29,4 @@ export async function requireSession(portal: Portal): Promise<Me> {
   const me = await getSession(portal);
   if (!me) redirect(routes.login);
   return me;
-}
-
-/** A new number has a session but no name until signup is completed. */
-export function hasCompletedProfile(me: Me): boolean {
-  return me.first_name.trim() !== "";
 }

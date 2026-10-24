@@ -1,12 +1,7 @@
-import type { Metadata } from "next";
+import { LegalPage, legalPageMetadata } from "@filmxfund/shared/components/layout/legal-page";
 
-import { PagePlaceholder } from "@/components/layout/page-placeholder";
-import { siteConfig } from "@/config/site";
+export const metadata = legalPageMetadata("riskDisclosure");
 
-const { label } = siteConfig.legalLinks.riskDisclosure;
-
-export const metadata: Metadata = { title: label };
-
-export default function LegalPage() {
-  return <PagePlaceholder title={label} />;
+export default function RiskDisclosurePage() {
+  return <LegalPage document="riskDisclosure" />;
 }

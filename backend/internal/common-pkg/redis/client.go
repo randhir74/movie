@@ -57,7 +57,11 @@ func (c *Client) Close() error {
 
 // SetNX sets the key only if it does not exist. Returns true if it was set.
 func (c *Client) SetNX(ctx context.Context, key string, value interface{}, ttl time.Duration) (bool, error) {
-	return c.rdb.SetNX(ctx, key, value, ttl).Result()
+	err := c.rdb.SetArgs(ctx, key, value, goredis.SetArgs{Mode: "NX", TTL: ttl}).Err()
+	if errors.Is(err, goredis.Nil) {
+		return false, nil // the key already exists
+	}
+	return err == nil, err
 }
 
 // TTL returns the key's remaining time to live. It is negative if the key does

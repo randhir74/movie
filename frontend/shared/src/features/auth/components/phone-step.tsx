@@ -4,13 +4,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, CircleAlert, Info, Lock } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 
-import { Button } from "@/components/ui/button";
-import { Notice } from "@/components/ui/notice";
-import { PhoneField } from "@/components/ui/phone-field";
-import { cn } from "@/lib/utils";
+import { Button } from "@filmxfund/shared/components/ui/button";
+import { Notice } from "@filmxfund/shared/components/ui/notice";
+import { PhoneField } from "@filmxfund/shared/components/ui/phone-field";
+import type { Portal } from "@filmxfund/shared/config/routes";
+import { cn } from "@filmxfund/shared/lib/utils";
 
 import {
-  AUTH_PORTAL,
   COUNTRY_DIALING_CODE,
   COUNTRY_FLAG,
   MOBILE_NUMBER_GROUP_SIZE,
@@ -34,13 +34,21 @@ export interface CodeSentDetails {
 }
 
 export interface PhoneStepProps {
+  portal: Portal;
   initialNationalNumber: string;
+  /** What happens when the number has no account yet; differs per portal. */
+  newUserNotice: string;
   onCodeSent: (details: CodeSentDetails) => void;
 }
 
 /** Step 1: collect the mobile number and request an OTP. */
-export function PhoneStep({ initialNationalNumber, onCodeSent }: PhoneStepProps) {
-  const sendOtp = useSendOtp(AUTH_PORTAL);
+export function PhoneStep({
+  portal,
+  initialNationalNumber,
+  newUserNotice,
+  onCodeSent,
+}: PhoneStepProps) {
+  const sendOtp = useSendOtp(portal);
   const form = useForm<PhoneFormInput, unknown, PhoneFormOutput>({
     resolver: zodResolver(phoneFormSchema),
     defaultValues: { phone: initialNationalNumber },
@@ -125,7 +133,7 @@ export function PhoneStep({ initialNationalNumber, onCodeSent }: PhoneStepProps)
         </Button>
       </form>
 
-      <Notice icon={Info}>{content.newUserNotice}</Notice>
+      <Notice icon={Info}>{newUserNotice}</Notice>
 
       <p className="text-center type-body-s text-fg-subtle">
         {authContent.legalConsent.beforeLinks}

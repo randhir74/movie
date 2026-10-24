@@ -1,11 +1,9 @@
 import { z } from "zod";
 
 import {
-  ACCOUNT_INTENTS,
   COUNTRY_DIALING_CODE,
   MOBILE_NUMBER_FIRST_DIGITS,
   MOBILE_NUMBER_LENGTH,
-  NAME_MAX_LENGTH,
   OTP_LENGTH,
 } from "./constants";
 import { authContent } from "./content";
@@ -37,21 +35,6 @@ export type PhoneFormOutput = z.output<typeof phoneFormSchema>;
 
 export const otpFormSchema = z.object({ otp: otpSchema });
 export type OtpFormValues = z.infer<typeof otpFormSchema>;
-
-const nameSchema = (requiredMessage: string) =>
-  z
-    .string()
-    .trim()
-    .min(1, requiredMessage)
-    .max(NAME_MAX_LENGTH, validation.nameTooLong(NAME_MAX_LENGTH));
-
-export const signupFormSchema = z.object({
-  firstName: nameSchema(validation.firstNameRequired),
-  lastName: nameSchema(validation.lastNameRequired),
-  intents: z.array(z.enum(ACCOUNT_INTENTS)).min(1, validation.intentRequired),
-  hasAcceptedTerms: z.boolean().refine((accepted) => accepted, validation.consentRequired),
-});
-export type SignupFormValues = z.infer<typeof signupFormSchema>;
 
 /** 10-digit national number -> E.164, which is what the backend stores. */
 export function toE164(nationalNumber: string): string {

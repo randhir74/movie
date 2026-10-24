@@ -1,42 +1,31 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, CircleAlert, CircleCheck, Clapperboard, TrendingUp } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { ArrowRight, CircleAlert, CircleCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { ChoiceCard } from "@/components/ui/choice-card";
-import { Notice } from "@/components/ui/notice";
-import { TextField } from "@/components/ui/text-field";
-import { REDIRECT_QUERY_PARAM, routes } from "@/config/routes";
-import { getRedirectPathFromLocation } from "@/lib/navigation";
+import { Badge } from "@filmxfund/shared/components/ui/badge";
+import { Button } from "@filmxfund/shared/components/ui/button";
+import { Checkbox } from "@filmxfund/shared/components/ui/checkbox";
+import { Notice } from "@filmxfund/shared/components/ui/notice";
+import { TextField } from "@filmxfund/shared/components/ui/text-field";
+import { REDIRECT_QUERY_PARAM, routes } from "@filmxfund/shared/config/routes";
+import { AuthHeading } from "@filmxfund/shared/features/auth/components/auth-heading";
+import { TermsAndPrivacyLinks } from "@filmxfund/shared/features/auth/components/legal-links";
+import { formatMobileNumber } from "@filmxfund/shared/features/auth/format";
+import { toNationalNumber } from "@filmxfund/shared/features/auth/schemas";
+import { getRedirectPathFromLocation } from "@filmxfund/shared/lib/navigation";
 
-import { ACCOUNT_INTENTS, AUTH_PORTAL, type AccountIntent } from "../constants";
-import { authContent } from "../content";
+import { signupContent as content } from "../content";
 import { getSignupErrorMessage } from "../errors";
-import { formatMobileNumber } from "../format";
 import { useCreateInvestor } from "../hooks";
-import { signupFormSchema, toNationalNumber, type SignupFormValues } from "../schemas";
-import { AuthHeading } from "./auth-heading";
-import { TermsAndPrivacyLinks } from "./legal-links";
-
-const content = authContent.signup;
-
-const intentIcons: Record<AccountIntent, LucideIcon> = {
-  invest: TrendingUp,
-  raise: Clapperboard,
-};
+import { signupFormSchema, type SignupFormValues } from "../schemas";
 
 const defaultValues: SignupFormValues = {
   firstName: "",
   lastName: "",
-  // Signup creates an investor account today, so investing is pre-selected.
-  intents: ["invest"],
   hasAcceptedTerms: false,
 };
 
@@ -45,7 +34,7 @@ export interface SignupFormProps {
   phoneNumber: string;
 }
 
-/** Step 3 (new numbers only): name and intent, then create the account. Email is added later, once verified. */
+/** Step 3 (new numbers only): name, then create the account. Email is added later, once verified. */
 export function SignupForm({ phoneNumber }: SignupFormProps) {
   const router = useRouter();
   const [isNavigating, startNavigation] = useTransition();
@@ -57,16 +46,12 @@ export function SignupForm({ phoneNumber }: SignupFormProps) {
   const { errors } = form.formState;
   const isSubmitting = createInvestor.isPending || isNavigating;
 
-  // The intent choice is collected for the UI only until the backend supports it.
   const handleSubmit = form.handleSubmit(({ firstName, lastName }) => {
     createInvestor.mutate(
       { first_name: firstName, last_name: lastName },
       {
         onSuccess: () => {
-          const destination = getRedirectPathFromLocation(
-            REDIRECT_QUERY_PARAM,
-            routes[AUTH_PORTAL].dashboard,
-          );
+          const destination = getRedirectPathFromLocation(REDIRECT_QUERY_PARAM, routes.dashboard);
           startNavigation(() => router.replace(destination));
         },
       },
@@ -103,30 +88,6 @@ export function SignupForm({ phoneNumber }: SignupFormProps) {
           </div>
           <p className="field-hint">{content.nameHint}</p>
         </div>
-
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-3 flex flex-col gap-1">
-            <span className="field-label">{content.intentLegend}</span>
-            <span className="type-body-s text-fg-subtle">{content.intentHint}</span>
-          </legend>
-          {ACCOUNT_INTENTS.map((intent) => (
-            <ChoiceCard
-              key={intent}
-              icon={intentIcons[intent]}
-              title={content.intents[intent].title}
-              description={content.intents[intent].description}
-              value={intent}
-              aria-invalid={Boolean(errors.intents) || undefined}
-              {...form.register("intents")}
-            />
-          ))}
-          {errors.intents?.message && (
-            <p className="field-error" role="alert">
-              <CircleAlert aria-hidden />
-              {errors.intents.message}
-            </p>
-          )}
-        </fieldset>
 
         <div className="flex flex-col gap-2">
           <Checkbox

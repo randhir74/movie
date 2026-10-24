@@ -1,4 +1,4 @@
-import { groupDigits } from "@/lib/format";
+import { groupDigits } from "@filmxfund/shared/lib/format";
 
 import { COUNTRY_DIALING_CODE, MOBILE_NUMBER_GROUP_SIZE } from "./constants";
 

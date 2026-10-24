@@ -21,16 +21,16 @@ TanStack Query · React Hook Form + Zod · Vitest. Next 16 differs from older ve
 
 ## 2. No hard-coding
 
-| Kind of value                 | Where it lives                                                |
-| ----------------------------- | ------------------------------------------------------------- |
-| Colors, fonts, radius, widths | `src/styles/tokens.css` (Tailwind tokens)                     |
-| Repeated visual patterns      | `src/styles/components.css` / `typography.css` / `layout.css` |
-| URLs and paths                | `src/config/routes.ts` (`routes.login`, `routes.film(slug)`)  |
-| Site-wide facts               | `src/config/site.ts` (name, support email, legal links)       |
-| Domain rules (lengths, codes) | `src/features/<domain>/constants.ts`                          |
-| User-facing copy              | `src/features/<domain>/content.ts`                            |
-| App-wide copy (404, errors)   | `src/content/app-content.ts`                                  |
-| Values the server decides     | Read them from the API response (expiry, cooldowns, limits)   |
+| Kind of value                 | Where it lives                                                                     |
+| ----------------------------- | ---------------------------------------------------------------------------------- |
+| Colors, fonts, radius, widths | `shared/src/styles/tokens.css` (Tailwind tokens)                                   |
+| Repeated visual patterns      | `shared/src/styles/components.css` / `typography.css` / `layout.css`               |
+| URLs and paths                | `shared/src/config/routes.ts` (every app) · `<app>/src/config/portal.ts` (one app) |
+| Site-wide facts               | `shared/src/config/site.ts` (name, support email, legal links)                     |
+| Domain rules (lengths, codes) | `features/<domain>/constants.ts`                                                   |
+| User-facing copy              | `features/<domain>/content.ts` · `<app>/src/content/portal-content.ts`             |
+| App-wide copy (404, errors)   | `shared/src/content/app-content.ts`                                                |
+| Values the server decides     | Read them from the API response (expiry, cooldowns, limits)                        |
 
 Never in components: hex colors, `text-[13px]`-style arbitrary values, magic numbers, raw path
 strings, or sentences of UI copy. Never duplicate a server rule the API already returns (e.g. use
@@ -38,39 +38,49 @@ strings, or sentences of UI copy. Never duplicate a server rule the API already 
 
 ## 3. DRY — but only for real repetition
 
-- Same markup twice → a component. Same class list twice → a class in `src/styles/`.
-- Same logic twice → a hook (`src/lib/hooks` if generic, `features/<domain>/hooks.ts` if not)
-  or a pure function in `src/lib`.
+- Same markup twice → a component. Same class list twice → a class in `shared/src/styles/`.
+- Same logic twice → a hook (`shared/src/lib/hooks` if generic, `features/<domain>/hooks.ts` if not)
+  or a pure function in `shared/src/lib`.
 - Derive, don't duplicate: validation limits come from `constants.ts`; schemas use them; UI
   copy that mentions a limit takes it as a parameter.
 - Don't abstract a single use "just in case".
 
 ## 4. Where code goes
 
+`frontend/` is a pnpm workspace: `investor_portal/` and `partner_portal/` are separate Next.js apps,
+`shared/` (`@filmxfund/shared`) is what both use. Used by one portal → that app. Used by both →
+`shared`. An app never imports the other app.
+
 ```
-src/app/                Routes only. Pages compose feature components; no business logic.
-src/components/ui/      Design-system primitives (Button, TextField, Badge…). No API calls,
-                        no domain knowledge, props in → markup out.
-src/components/layout/  App-wide chrome (headers, footers, shells).
-src/components/brand/   Logo and brand marks.
-src/features/<domain>/  api.ts · hooks.ts · schemas.ts · types.ts · constants.ts · content.ts ·
-                        errors.ts · session.ts (server-only) · components/
-src/lib/                Framework-agnostic helpers: API clients, formatting, generic hooks.
-src/content/            App-wide copy that doesn't belong to one feature.
-src/styles/             All shared CSS.
+<app>/src/app/          Routes only. Pages compose feature components; no business logic.
+<app>/src/features/     Features only this portal has (e.g. investor_portal/src/features/signup).
+<app>/src/config/portal.ts       PORTAL constant + app-only paths.
+<app>/src/content/portal-content.ts  Copy that differs per portal.
+shared/src/components/ui/      Design-system primitives (Button, TextField, Badge…). No API calls,
+                               no domain knowledge, props in → markup out.
+shared/src/components/layout/  App-wide chrome (AppRoot, error/404 bodies, shells).
+shared/src/components/brand/   Logo and brand marks.
+shared/src/features/<domain>/  api.ts · hooks.ts · schemas.ts · types.ts · constants.ts · content.ts ·
+                               errors.ts · session.ts (server-only) · components/
+shared/src/lib/                Framework-agnostic helpers: API clients, formatting, generic hooks.
+shared/src/content/            App-wide copy that doesn't belong to one feature.
+shared/src/styles/             All CSS.
 ```
 
-A `ui/` component must never import from `features/`. Features may import `ui/` and `lib/`.
+Imports: the app's own code is `@/…`; shared code is `@filmxfund/shared/…` — also inside `shared`
+itself, which must never use `@/` (that means the importing app). A `ui/` component must never
+import from `features/`. Features may import `ui/` and `lib/`. Shared components that differ per
+portal take the portal (or the differing copy) as props instead of branching on it.
 
 ## 5. Styling
 
 - Use the shared classes before writing utilities: `type-*` for text, `page-container` /
   `section-y` for spacing, `btn btn-*`, `field*`, `card`, `notice-*`, `badge-*`, `link`.
 - Tailwind utilities are for layout glue (flex, gap, grid, widths) and one-off positioning.
-- A new visual pattern used in 2+ places → add a class to the right file in `src/styles/`.
+- A new visual pattern used in 2+ places → add a class to the right file in `shared/src/styles/`.
 - React wrappers in `components/ui` apply those classes; CSS stays the single source of truth.
 - Gold (`gold`) only for primary actions, focus and key highlights. Status colors only carry meaning.
-- Use `cn()` from `@/lib/utils` to merge classes; never string-concatenate class names.
+- Use `cn()` from `@filmxfund/shared/lib/utils` to merge classes; never string-concatenate class names.
 
 ## 6. Components
 

@@ -1,9 +1,9 @@
-import { siteConfig } from "@/config/site";
+import { siteConfig } from "@filmxfund/shared/config/site";
 
 /** Keeps "6-digit" on one line. */
 const NON_BREAKING_HYPHEN = "\u2011";
 
-/** All user-facing copy for login and signup. */
+/** User-facing copy for the login screens both portals share. Portal-specific lines are passed in as props. */
 export const authContent = {
   brandPanel: {
     quote: {
@@ -11,7 +11,6 @@ export const authContent = {
       highlight: "believed in it",
       afterHighlight: ".",
     },
-    riskNote: "Film investments carry risk, including loss of capital. Returns are not guaranteed.",
     /** Decorative posters; fictional titles. */
     posters: [
       { eyebrow: "Now raising", title: "Salt & Monsoon", credit: "Dir. Ishaan Mehra" },
@@ -48,8 +47,6 @@ export const authContent = {
     digitCount: (entered: number, total: number) => `${entered} of ${total} digits`,
     submit: "Continue",
     submitting: "Sending code…",
-    newUserNotice:
-      "New to FilmXFund? Use the same button — if your number isn’t registered, we’ll help you create an account after verification.",
   },
 
   otpStep: {
@@ -70,41 +67,10 @@ export const authContent = {
     codeResent: "A new code is on its way.",
   },
 
-  signup: {
-    verifiedPhone: (phoneNumber: string) => `${phoneNumber} verified`,
-    title: "Create your account",
-    description:
-      "This number isn’t registered yet. Tell us a little about yourself to finish signing up.",
-    firstNameLabel: "First name",
-    lastNameLabel: "Last name",
-    nameHint: "As it appears on your PAN card — we’ll use it for verification later.",
-    intentLegend: "How will you use FilmXFund?",
-    intentHint: "Choose one or both — you can add the other later from Settings.",
-    intents: {
-      invest: {
-        title: "Invest in films",
-        description: "Discover reviewed projects and back the ones you believe in.",
-      },
-      raise: {
-        title: "Raise funds for a film",
-        description: "Set up your production company and submit a proposal for review.",
-      },
-    },
-    consentBeforeLinks: "I agree to the ",
-    consentAfterLinks: ", and confirm I am 18 or older.",
-    submit: "Create account",
-    submitting: "Creating account…",
-  },
-
   validation: {
     phoneInvalid: (length: number) =>
       `Enter a valid ${length}${NON_BREAKING_HYPHEN}digit mobile number.`,
     otpIncomplete: (length: number) => `Enter the ${length}${NON_BREAKING_HYPHEN}digit code.`,
-    firstNameRequired: "Enter your first name.",
-    lastNameRequired: "Enter your last name.",
-    nameTooLong: (maximum: number) => `Use ${maximum} characters or fewer.`,
-    intentRequired: "Choose at least one option.",
-    consentRequired: "Please accept the terms to continue.",
   },
 
   errors: {
@@ -115,8 +81,6 @@ export const authContent = {
     resendWait: (seconds: number) =>
       `Please wait ${seconds} seconds before requesting another code.`,
     accountInactive: "This account isn’t active. Contact support for help.",
-    profileExists: "Your details are already saved. Continue to your dashboard.",
-    sessionExpired: "Your session has expired. Please log in again.",
     generic: "Something went wrong on our side. Please try again.",
   },
 } as const;

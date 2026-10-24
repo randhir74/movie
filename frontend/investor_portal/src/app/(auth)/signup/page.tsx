@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { authContent } from "@/features/auth/content";
-import { SignupGate } from "@/features/auth/components/signup-gate";
+import { SignupGate } from "@/features/signup/components/signup-gate";
+import { signupContent } from "@/features/signup/content";
 
-export const metadata: Metadata = { title: authContent.signup.title };
+export const metadata: Metadata = { title: signupContent.title };
 
 export default function SignupPage() {
   return (

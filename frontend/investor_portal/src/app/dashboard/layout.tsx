@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 
-import { SessionGate } from "@/features/auth/components/session-gate";
+import { InvestorSessionGate } from "@/features/signup/components/investor-session-gate";
 
 // Authenticated investor portal. App shell (sidebar / top bar) goes here.
-export default function InvestorLayout({ children }: LayoutProps<"/investor">) {
+export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   return (
     <Suspense fallback={<div className="flex-1" aria-busy="true" />}>
-      <SessionGate portal="investor">{children}</SessionGate>
+      <InvestorSessionGate>{children}</InvestorSessionGate>
     </Suspense>
   );
 }

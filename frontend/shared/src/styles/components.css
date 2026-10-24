@@ -124,16 +124,6 @@
     @apply pointer-events-none invisible absolute size-3.5 text-on-gold peer-checked:visible;
   }
 
-  /* ---------- Selectable option card (wraps a checkbox) ---------- */
-  .choice-card {
-    @apply flex cursor-pointer items-start gap-4 rounded-md border border-line bg-surface p-4 transition-colors;
-    @apply hover:border-line-strong has-checked:border-gold has-checked:bg-tint-gold;
-    @apply has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-gold;
-  }
-  .choice-card-icon {
-    @apply grid size-10 shrink-0 place-items-center rounded-sm bg-elevated text-gold;
-  }
-
   /* ---------- Notice (inline message box) ---------- */
   .notice {
     @apply flex gap-3 rounded-md px-4 py-3 type-body-s;

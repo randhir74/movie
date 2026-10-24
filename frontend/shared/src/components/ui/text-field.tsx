@@ -2,7 +2,7 @@
 
 import { useId, type ComponentProps, type ReactNode } from "react";
 
-import { cn } from "@/lib/utils";
+import { cn } from "@filmxfund/shared/lib/utils";
 
 import { FormField, getFieldInputProps } from "./form-field";
 

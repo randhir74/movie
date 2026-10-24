@@ -51,5 +51,6 @@ logs in to each portal separately and has two independent accounts.
 | API: add a contact | Live | `/api/{portal}/contacts/otp/*` (signed in) |
 | API: organizations & KYC | In development | Organization + `PENDING` KYC are created at partner signup; KYC submission and review are not built. |
 | API: on-call organization update | Live | `PATCH /api/oncall/organization/:id` |
-| Investor web app | In development | Today `frontend/` is a single Next.js app containing both portals' routes; auth screens are built for the investor portal. |
-| Partner web app | Planned | To be split into its own app per ADR 0001. |
+| Investor web app | In development | `frontend/investor_portal` (port 3000): phone login, signup (name), placeholder dashboard, and for now the public landing, films and legal pages (OQ-008). |
+| Partner web app | In development | `frontend/partner_portal` (port 3001): phone login straight to a placeholder dashboard. Email-first login (AUTH-013) is not built yet. |
+| Shared frontend code | Live | `frontend/shared`: design system, API client and the login flow, used by both apps as source in one pnpm workspace. |

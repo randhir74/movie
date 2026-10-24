@@ -1,21 +1,22 @@
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { routes, type Portal } from "@/config/routes";
+import { requireSession } from "@filmxfund/shared/features/auth/session";
 
-import { hasCompletedProfile, requireSession } from "../session";
+import { investorRoutes, PORTAL } from "@/config/portal";
 
-export interface SessionGateProps {
-  portal: Portal;
+import { hasCompletedProfile } from "../profile";
+
+export interface InvestorSessionGateProps {
   children: ReactNode;
 }
 
 /**
- * Renders children only for a signed-in user with a completed profile;
- * otherwise redirects to login or to finish signup. Wrap in <Suspense>.
+ * Renders children only for a signed-in investor who has finished signup;
+ * otherwise redirects to login or to /signup. Wrap in <Suspense>.
  */
-export async function SessionGate({ portal, children }: SessionGateProps) {
-  const me = await requireSession(portal);
-  if (!hasCompletedProfile(me)) redirect(routes.signup);
+export async function InvestorSessionGate({ children }: InvestorSessionGateProps) {
+  const me = await requireSession(PORTAL);
+  if (!hasCompletedProfile(me)) redirect(investorRoutes.signup);
   return children;
 }

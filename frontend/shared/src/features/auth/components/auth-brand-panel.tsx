@@ -1,9 +1,9 @@
-import { Logo } from "@/components/brand/logo";
-import { cn } from "@/lib/utils";
+import { Logo } from "@filmxfund/shared/components/brand/logo";
+import { cn } from "@filmxfund/shared/lib/utils";
 
 import { authContent } from "../content";
 
-const { quote, riskNote, posters } = authContent.brandPanel;
+const { quote, posters } = authContent.brandPanel;
 
 /** Where each poster sits in the stack; the last one is in front. */
 const posterPlacements = [
@@ -13,11 +13,13 @@ const posterPlacements = [
 ];
 
 export interface AuthBrandPanelProps {
+  /** Small print under the quote, specific to the portal (e.g. the investor risk note). */
+  note: string;
   className?: string;
 }
 
-/** Left-hand brand panel on auth screens: wordmark, poster stack, quote, risk note. */
-export function AuthBrandPanel({ className }: AuthBrandPanelProps) {
+/** Left-hand brand panel on auth screens: wordmark, poster stack, quote, portal note. */
+export function AuthBrandPanel({ note, className }: AuthBrandPanelProps) {
   return (
     <aside
       className={cn(
@@ -43,7 +45,7 @@ export function AuthBrandPanel({ className }: AuthBrandPanelProps) {
           <em className="text-gold">{quote.highlight}</em>
           {quote.afterHighlight}”
         </blockquote>
-        <figcaption className="type-body-s text-fg-muted">{riskNote}</figcaption>
+        <figcaption className="type-body-s text-fg-muted">{note}</figcaption>
       </figure>
     </aside>
   );

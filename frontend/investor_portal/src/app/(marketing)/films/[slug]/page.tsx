@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { PagePlaceholder } from "@/components/layout/page-placeholder";
+import { PagePlaceholder } from "@filmxfund/shared/components/layout/page-placeholder";
 
 export default function FilmDetailsPage({ params }: PageProps<"/films/[slug]">) {
   return (

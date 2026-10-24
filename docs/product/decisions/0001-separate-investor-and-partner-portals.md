@@ -33,6 +33,6 @@ design system, but have separate accounts, OTPs, sessions (cookies) and endpoint
   portal separately (same phone number allowed) and can be logged in to both at once.
 - **Shared code needs a home.** The design system and API client must be shared between the two
   apps (for example a monorepo with shared packages) rather than copied.
-- **Migration.** The current `frontend/` is a single Next.js app containing both portals' routes; it
-  will be split into an investor app and a partner app.
+- **Migration.** Done 2026-10-23: `frontend/` is a pnpm workspace with `investor_portal`,
+  `partner_portal` and a `shared` package for the design system, API client and login flow.
 - **Superseded design.** The "How will you use FilmXFund?" choice at signup is removed.

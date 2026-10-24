@@ -3,6 +3,15 @@
 Changes to the product documentation, newest first. Use the requirement IDs and decision numbers
 so each entry can be traced.
 
+## 2026-10-23 — Separate portal apps
+
+- The frontend is now two apps per ADR 0001: `investor_portal` and `partner_portal`, sharing a
+  `shared` package. ADR 0001's migration note marked done.
+- Partner portal UI: phone login Live (AUTH-001); screens table and implementation status in
+  Authentication updated. The signup intent choice is gone from the investor app.
+- System overview: web app rows updated. Public pages stay in the investor app until OQ-008 is
+  decided.
+
 ## 2026-10-23 — Partner login and contacts built
 
 - API Live: partner login (account, organization and `PENDING` KYC created together),

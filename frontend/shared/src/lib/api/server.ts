@@ -2,7 +2,7 @@ import "server-only";
 
 import { cookies } from "next/headers";
 
-import { serverEnv } from "@/lib/env";
+import { serverEnv } from "@filmxfund/shared/lib/env";
 
 import { buildInit, parseResponse, type RequestOptions } from "./client";
 

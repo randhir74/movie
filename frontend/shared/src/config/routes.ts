@@ -1,18 +1,11 @@
-/** Single source of truth for app paths. Use these instead of string literals. */
+/**
+ * Paths every portal app has. Use these instead of string literals; app-only
+ * paths (e.g. the investor's /signup) live in that app's src/config/routes.ts.
+ */
 export const routes = {
   home: "/",
-  films: "/films",
-  film: (slug: string) => `/films/${slug}`,
-
   login: "/login",
-  signup: "/signup",
-
-  investor: {
-    dashboard: "/investor",
-  },
-  partner: {
-    dashboard: "/partner",
-  },
+  dashboard: "/dashboard",
 
   legal: {
     terms: "/terms",
@@ -22,12 +15,13 @@ export const routes = {
 } as const;
 
 /**
- * Each portal has its own session cookie, set HttpOnly by the Go backend
- * (see backend/config/constants.go). The frontend only checks for presence.
+ * Each portal is its own app with its own session cookie, set HttpOnly by the
+ * Go backend (see backend/config/constants.go). The frontend only checks for
+ * presence. The key is also the portal's segment in the API: /api/{portal}/…
  */
 export const portals = {
-  investor: { basePath: "/investor", cookie: "inv_session_id" },
-  partner: { basePath: "/partner", cookie: "ptr_session_id" },
+  investor: { cookie: "inv_session_id" },
+  partner: { cookie: "ptr_session_id" },
 } as const;
 
 export type Portal = keyof typeof portals;

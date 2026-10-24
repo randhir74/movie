@@ -1,7 +1,7 @@
 import Link from "next/link";
 
-import { CurrentYear } from "@/components/layout/current-year";
-import { siteConfig } from "@/config/site";
+import { CurrentYear } from "@filmxfund/shared/components/layout/current-year";
+import { siteConfig } from "@filmxfund/shared/config/site";
 
 import { authContent } from "../content";
 

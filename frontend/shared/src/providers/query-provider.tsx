@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { useState, type ReactNode } from "react";
 
-import { ApiError } from "@/lib/api/client";
+import { ApiError } from "@filmxfund/shared/lib/api/client";
 
 function makeQueryClient() {
   return new QueryClient({

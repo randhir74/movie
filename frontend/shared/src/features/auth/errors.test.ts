@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ApiError } from "@/lib/api/client";
+import { ApiError } from "@filmxfund/shared/lib/api/client";
 
 import { authContent } from "./content";
 import { getResendWaitSeconds, getVerifyOtpErrorMessage } from "./errors";

@@ -4,7 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { CircleX } from "lucide-react";
 import { useId, useRef, type ComponentProps, type ReactNode } from "react";
 
-import { groupDigits } from "@/lib/format";
+import { groupDigits } from "@filmxfund/shared/lib/format";
 
 import { FormField, getFieldInputProps } from "./form-field";
 

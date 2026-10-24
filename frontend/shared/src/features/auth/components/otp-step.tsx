@@ -5,13 +5,14 @@ import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, Clock } from "lucide-r
 import { useId, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
-import { Button } from "@/components/ui/button";
-import { Notice } from "@/components/ui/notice";
-import { OtpInput } from "@/components/ui/otp-input";
-import { formatCountdown, secondsToMinutes } from "@/lib/format";
-import { useCountdown } from "@/lib/hooks/use-countdown";
+import { Button } from "@filmxfund/shared/components/ui/button";
+import { Notice } from "@filmxfund/shared/components/ui/notice";
+import { OtpInput } from "@filmxfund/shared/components/ui/otp-input";
+import type { Portal } from "@filmxfund/shared/config/routes";
+import { formatCountdown, secondsToMinutes } from "@filmxfund/shared/lib/format";
+import { useCountdown } from "@filmxfund/shared/lib/hooks/use-countdown";
 
-import { AUTH_PORTAL, OTP_LENGTH } from "../constants";
+import { OTP_LENGTH } from "../constants";
 import { authContent } from "../content";
 import { getResendWaitSeconds, getSendOtpErrorMessage, getVerifyOtpErrorMessage } from "../errors";
 import { formatMobileNumber } from "../format";
@@ -22,6 +23,7 @@ import { AuthHeading } from "./auth-heading";
 const content = authContent.otpStep;
 
 export interface OtpStepProps {
+  portal: Portal;
   nationalNumber: string;
   expiresInSeconds?: number;
   resendInSeconds: number;
@@ -33,6 +35,7 @@ export interface OtpStepProps {
 
 /** Step 2: enter the one-time code, with resend once the cooldown ends. */
 export function OtpStep({
+  portal,
   nationalNumber,
   expiresInSeconds,
   resendInSeconds,
@@ -40,8 +43,8 @@ export function OtpStep({
   onChangeNumber,
   onVerified,
 }: OtpStepProps) {
-  const verifyOtp = useVerifyOtp(AUTH_PORTAL);
-  const resendOtp = useSendOtp(AUTH_PORTAL);
+  const verifyOtp = useVerifyOtp(portal);
+  const resendOtp = useSendOtp(portal);
   const resendCountdown = useCountdown(resendInSeconds);
   const [codeExpiresInSeconds, setCodeExpiresInSeconds] = useState(expiresInSeconds);
   const errorMessageId = useId();

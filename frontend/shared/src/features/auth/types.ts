@@ -1,6 +1,20 @@
-/** Mirrors backend/internal/user/controller/auth_dto.go — keep in sync. */
+/** Mirrors backend/internal/user/dto/auth_dto.go — keep in sync. */
 
-export type KycStatus = "not_started" | "in_progress" | "under_review" | "verified" | "rejected";
+/**
+ * Investor KYC uses the lower-case values; a partner's organization KYC uses the
+ * upper-case ones (backend models/kyc.go). One vocabulary is still open (OQ-003).
+ */
+export type KycStatus =
+  | "not_started"
+  | "in_progress"
+  | "under_review"
+  | "verified"
+  | "rejected"
+  | "PENDING"
+  | "SUBMITTED"
+  | "REQUIRES_ACTION"
+  | "VERIFIED"
+  | "REJECTED";
 export type AccountStatus = "active" | "suspended" | "deleted";
 
 export interface SendOtpRequest {
@@ -25,18 +39,16 @@ export interface VerifyOtpResponse {
   is_new_user: boolean;
 }
 
-export interface CreateInvestorRequest {
-  first_name: string;
-  last_name: string;
-}
-
 export interface Me {
-  user_type: "investor" | "partner";
-  /** E.164, e.g. "+919876543210". */
+  profile_id: string;
+  /** E.164, e.g. "+919876543210". Empty until the user verifies a mobile number. */
   phone_number: string;
-  kyc_status: KycStatus;
+  /** Empty until the user verifies an email. */
+  email: string;
+  /** Investors only; empty for partners and for investors who haven't finished signup. */
   first_name: string;
   last_name: string;
+  kyc_status: KycStatus;
   status: AccountStatus;
   created_at: string;
 }
