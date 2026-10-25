@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	apperrors "backend/internal/common-pkg/errors"
 	"backend/internal/user/models"
 )
 
@@ -41,6 +42,15 @@ func (r *VerificationDocumentsRepository) GetByVerificationCaseID(ctx context.Co
 	var verificationDocument models.VerificationDocuments
 	if err := r.db.WithContext(ctx).Where("verification_case_id = ?", verificationCaseID).First(&verificationDocument).Error; err != nil {
 		return nil, fmt.Errorf("failed to get verification document: %w", err)
+	}
+	return &verificationDocument, nil
+}
+
+// GetByID returns the document or ErrVerificationDocumentNotFound.
+func (r *VerificationDocumentsRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.VerificationDocuments, error) {
+	var verificationDocument models.VerificationDocuments
+	if err := firstOrError(r.db.WithContext(ctx), &verificationDocument, apperrors.ErrVerificationDocumentNotFound, "id = ?", id); err != nil {
+		return nil, err
 	}
 	return &verificationDocument, nil
 }
