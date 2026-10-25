@@ -19,6 +19,7 @@ type fakePartnerLoginStore struct {
 	existingKYC           *models.KYC
 	createOrgErr          error
 	createdOrgFor         []uuid.UUID
+	createdOrgEmails      []string
 	createdKYCs           []*models.KYC
 	createdOrganizationID uuid.UUID
 }
@@ -27,13 +28,14 @@ func (f *fakePartnerLoginStore) FindOrCreatePartner(_ context.Context, _ models.
 	return f.partner, f.isNew, nil
 }
 
-func (f *fakePartnerLoginStore) CreateEmptyOrganization(_ context.Context, partnerUserID uuid.UUID) (*models.Organization, error) {
+func (f *fakePartnerLoginStore) CreateEmptyOrganization(_ context.Context, partnerUserID uuid.UUID, email string) (*models.Organization, error) {
 	if f.createOrgErr != nil {
 		return nil, f.createOrgErr
 	}
 	f.createdOrgFor = append(f.createdOrgFor, partnerUserID)
+	f.createdOrgEmails = append(f.createdOrgEmails, email)
 	f.createdOrganizationID = uuid.New()
-	return &models.Organization{ID: f.createdOrganizationID, PartnerUserID: partnerUserID}, nil
+	return &models.Organization{ID: f.createdOrganizationID, PartnerUserID: partnerUserID, Email: &email}, nil
 }
 
 func (f *fakePartnerLoginStore) CreateKYC(_ context.Context, kyc *models.KYC) error {
@@ -67,6 +69,9 @@ func TestNewPartnerGetsOrganizationWithPendingKYC(t *testing.T) {
 	}
 	if len(store.createdOrgFor) != 1 || store.createdOrgFor[0] != partner.ID {
 		t.Fatalf("organizations created for %v, want one for %s", store.createdOrgFor, partner.ID)
+	}
+	if store.createdOrgEmails[0] != *partner.Email {
+		t.Errorf("organization email = %q, want the partner's login email %q", store.createdOrgEmails[0], *partner.Email)
 	}
 	if len(store.createdKYCs) != 1 {
 		t.Fatalf("created %d kyc records, want 1", len(store.createdKYCs))

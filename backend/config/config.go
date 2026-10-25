@@ -19,6 +19,15 @@ type Config struct {
 	JWT      *JWTConfig     `mapstructure:"jwt"`
 	Auth     AuthConfig     `mapstructure:"auth"`
 	OnCall   OnCallConfig   `mapstructure:"oncall"`
+	KYC      KYCConfig      `mapstructure:"kyc"`
+}
+
+// KYCConfig lists, per user type (config.Partner / config.Investor), the
+// documents a new KYC asks for. Each one becomes a verification case with its
+// document. Values must be models.DocumentTypes; the KYC handler checks them
+// at startup.
+type KYCConfig struct {
+	Documents map[string][]string `mapstructure:"documents"`
 }
 
 // OnCallConfig holds the static token on-call engineers use for support APIs.

@@ -22,6 +22,7 @@ describe("parseResponse", () => {
     const error = (await parseResponse(response).catch((caught: unknown) => caught)) as ApiError;
     expect(error.numberField("attempts_remaining")).toBe(2);
     expect(error.numberField("resend_in")).toBeUndefined();
+    expect(error.stringField("attempts_remaining")).toBeUndefined();
   });
 
   it("falls back to a generic message when the body isn't the expected shape", async () => {

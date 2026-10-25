@@ -6,34 +6,38 @@ import { useState, useTransition } from "react";
 import { REDIRECT_QUERY_PARAM, routes, type Portal } from "@filmxfund/shared/config/routes";
 import { getRedirectPathFromLocation, withRedirectParam } from "@filmxfund/shared/lib/navigation";
 
+import type { LoginContactType } from "../types";
+import { EmailStep } from "./email-step";
 import { OtpStep } from "./otp-step";
 import { PhoneStep, type CodeSentDetails } from "./phone-step";
 
-type LoginStep = { name: "phone" } | ({ name: "verify" } & CodeSentDetails);
+type LoginStep = { name: "contact" } | ({ name: "verify" } & CodeSentDetails);
 
 export interface LoginFlowProps {
   portal: Portal;
-  /** Shown under the form: what happens when the number has no account yet. */
+  /** How this portal's users log in: the investor portal by phone, the partner portal by email. */
+  contactType: LoginContactType;
+  /** Shown under the form: what happens when the contact has no account yet. */
   newUserNotice: string;
   /**
-   * Where a new number goes after verifying, before its destination (e.g. the
+   * Where a new user goes after verifying, before their destination (e.g. the
    * investor's /signup). Without it, new users go straight to their destination.
    */
   newUserPath?: string;
 }
 
 /**
- * One flow for login and signup: phone number -> OTP. Afterwards users go back
- * to where they came from (or the dashboard), new numbers via `newUserPath`.
+ * One flow for login and signup: phone number or email -> OTP. Afterwards users
+ * go back to where they came from (or the dashboard), new users via `newUserPath`.
  */
-export function LoginFlow({ portal, newUserNotice, newUserPath }: LoginFlowProps) {
+export function LoginFlow({ portal, contactType, newUserNotice, newUserPath }: LoginFlowProps) {
   const router = useRouter();
   const [isNavigating, startNavigation] = useTransition();
-  const [step, setStep] = useState<LoginStep>({ name: "phone" });
-  const [nationalNumber, setNationalNumber] = useState("");
+  const [step, setStep] = useState<LoginStep>({ name: "contact" });
+  const [enteredValue, setEnteredValue] = useState("");
 
   const handleCodeSent = (details: CodeSentDetails) => {
-    setNationalNumber(details.nationalNumber);
+    setEnteredValue(details.contact.enteredValue);
     setStep({ name: "verify", ...details });
   };
 
@@ -46,11 +50,18 @@ export function LoginFlow({ portal, newUserNotice, newUserPath }: LoginFlowProps
     startNavigation(() => router.replace(nextPath));
   };
 
-  if (step.name === "phone") {
-    return (
+  if (step.name === "contact") {
+    return contactType === "email" ? (
+      <EmailStep
+        portal={portal}
+        initialEmail={enteredValue}
+        newUserNotice={newUserNotice}
+        onCodeSent={handleCodeSent}
+      />
+    ) : (
       <PhoneStep
         portal={portal}
-        initialNationalNumber={nationalNumber}
+        initialNationalNumber={enteredValue}
         newUserNotice={newUserNotice}
         onCodeSent={handleCodeSent}
       />
@@ -60,11 +71,11 @@ export function LoginFlow({ portal, newUserNotice, newUserPath }: LoginFlowProps
   return (
     <OtpStep
       portal={portal}
-      nationalNumber={step.nationalNumber}
+      contact={step.contact}
       expiresInSeconds={step.expiresInSeconds}
       resendInSeconds={step.resendInSeconds}
       isNavigating={isNavigating}
-      onChangeNumber={() => setStep({ name: "phone" })}
+      onChangeContact={() => setStep({ name: "contact" })}
       onVerified={handleVerified}
     />
   );

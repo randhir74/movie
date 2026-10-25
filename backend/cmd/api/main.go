@@ -13,6 +13,7 @@ import (
 	pgclient "backend/internal/common-pkg/postgres"
 	rdclient "backend/internal/common-pkg/redis"
 	"backend/internal/user/controller"
+	"backend/internal/user/handler"
 	"backend/internal/user/middleware"
 	"backend/internal/user/models"
 	postgres_client "backend/internal/user/pkg/postgres_client/primary"
@@ -73,7 +74,7 @@ func main() {
 
 	db := pg.DB()
 
-	if err := db.AutoMigrate(&models.PartnerUser{}, &models.InvestorUser{}, &models.Organization{}, &models.KYC{}); err != nil {
+	if err := db.AutoMigrate(&models.PartnerUser{}, &models.InvestorUser{}, &models.Organization{}, &models.KYC{}, &models.VerificationCases{}, &models.VerificationDocuments{}); err != nil {
 		log.Fatalf("migration error: %v", err)
 	}
 
@@ -94,13 +95,21 @@ func main() {
 	partnerRepo := repository.NewPartnerRepository(db)
 	organizationRepo := repository.NewOrganizationRepository(db)
 	kycRepo := repository.NewKYCRepository(db)
+	verificationCasesRepo := repository.NewVerificationCasesRepository(db)
+	verificationDocumentsRepo := repository.NewVerificationDocumentsRepository(db)
+
+	// Handlers
+	kycHandler, err := handler.NewKYCHandler(kycRepo, verificationCasesRepo, verificationDocumentsRepo, cfg.KYC)
+	if err != nil {
+		log.Fatalf("kyc config error: %v", err)
+	}
 
 	// Services
 	sessionService := service.NewSessionService(rc, cfg.Auth.SessionTTL())
 	otpService := service.NewOTPService(rc, cfg.Auth)
 	portals := map[string]service.PortalAccount{
 		config.Investor: service.NewInvestorAccount(investorRepo),
-		config.Partner:  service.NewPartnerAccount(partnerRepo, organizationRepo, kycRepo),
+		config.Partner:  service.NewPartnerAccount(partnerRepo, organizationRepo, kycHandler),
 	}
 	authService := service.NewAuthService(service.NewGormTransactionRunner(db), otpService, sessionService, portals)
 	contactService := service.NewContactService(otpService, portals, sessionService)
@@ -148,6 +157,11 @@ func main() {
 			// No signup details step: the first login creates the account,
 			// organization and PENDING KYC record.
 			partner.GET("/me", requirePartner, authControl.GetMe)
+
+			// The partner's own organization: details are optional and can be
+			// filled in on first login or later (ORG-015).
+			partner.GET("/organization", requirePartner, organizationController.GetPartnerOrganization)
+			partner.PATCH("/organization", requirePartner, organizationController.UpdatePartnerOrganization)
 
 			contacts := partner.Group("/contacts", requirePartner)
 			contacts.POST("/otp/send", contactController.SendOTPCode)

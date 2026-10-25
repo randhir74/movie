@@ -8,7 +8,7 @@ export const portalContent = {
   auth: {
     brandNote: "Every proposal is reviewed before investors can see it.",
     newUserNotice:
-      "New to FilmXFund? Use the same button — if your number isn’t registered, we’ll create your account once it’s verified.",
+      "New to FilmXFund? Use the same button — if your email isn’t registered, we’ll create your account once it’s verified.",
   },
   dashboard: {
     title: "Filmmaker dashboard",

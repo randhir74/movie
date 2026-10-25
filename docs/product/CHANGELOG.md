@@ -3,6 +3,38 @@
 Changes to the product documentation, newest first. Use the requirement IDs and decision numbers
 so each entry can be traced.
 
+## 2026-10-25 — Organization setup after first login
+
+- ORG-015 (Live): new partners are offered a skippable organization setup screen after their first
+  login; partners save their own details through `GET`/`PATCH /api/partner/organization`.
+- ORG-016 (Live): dashboard reminder until the legal name and type are set.
+- ORG-017 (Live): the registration number depends on the organization type; CIN, LLPIN and GSTIN
+  formats checked in the app and API; a taken value is reported on its field. Proposed answer
+  to OQ-002.
+- ORG-012 reworded: details may be entered before KYC submission. Partner onboarding gains a
+  Screens section with the setup design.
+
+## 2026-10-25 — Organization stores its own email
+
+- ORG-013: the organization's registered email is now stored on the organization, copied from the
+  creating partner's verified email at signup, so future members of an organization can have their
+  own emails. Partner onboarding implementation status and the Organization entity updated.
+
+## 2026-10-25 — Partners log in by email only
+
+- ADR 0005 (amends 0004): the partner portal accepts only an email for login and signup, because the
+  email domain is how a partner is tied to their organization. A partner may still add a mobile
+  number for notices.
+- AUTH-023 added (Live). AUTH-013 narrowed to the investor portal; its partner part deprecated.
+  AUTH-001, 015, 019, ORG-013, the Partner user entity and the screens and implementation status
+  tables updated. OQ-009 opened (free email providers).
+
+## 2026-10-24 — Verification cases and documents
+
+- ORG-014 (Live, API): a new KYC record gets one `PENDING` verification case and document per
+  required document, configured per user type. Data model gains Verification case and
+  Verification document; partner onboarding flow and implementation status updated.
+
 ## 2026-10-23 — Separate portal apps
 
 - The frontend is now two apps per ADR 0001: `investor_portal` and `partner_portal`, sharing a

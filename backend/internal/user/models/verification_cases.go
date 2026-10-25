@@ -9,19 +9,22 @@ import (
 type VerificationStatus string
 
 const (
-	VerificationStatusPending   VerificationStatus = "PENDING"
-	VerificationStatusApproved  VerificationStatus = "APPROVED"
-	VerificationStatusRejected  VerificationStatus = "REJECTED"
-	VerificationStatusCancelled VerificationStatus = "REQUIRES_ACTION"
+	VerificationStatusPending        VerificationStatus = "PENDING"
+	VerificationStatusApproved       VerificationStatus = "APPROVED"
+	VerificationStatusRejected       VerificationStatus = "REJECTED"
+	VerificationStatusRequiresAction VerificationStatus = "REQUIRES_ACTION"
 )
 
+// VerificationCases is one check within a KYC: today one case per required
+// document, so VerificationType is that document's type. Status is set only by
+// the system or operations.
 type VerificationCases struct {
 	ID               uuid.UUID          `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
-	KYCId            *string            `gorm:"not null" json:"kyc_id"`
-	VerificationType *string            `gorm:"not null" json:"verification_type"`
-	Status           VerificationStatus `gorm:"not null" json:"status"` // config.Status*; set only by the system or operations
-	CreatedAt        time.Time          `json:"created_at"`
-	UpdatedAt        time.Time          `json:"updated_at"`
+	KYCID            uuid.UUID          `gorm:"column:kyc_id;type:uuid;not null;index" json:"kyc_id"`
+	VerificationType DocumentType       `gorm:"type:text;not null" json:"verification_type"`
+	Status           VerificationStatus `gorm:"type:text;not null" json:"status"`
 	RejectedReason   *string            `json:"rejected_reason"`
 	VerifiedBy       *string            `json:"verified_by"`
+	CreatedAt        time.Time          `json:"created_at"`
+	UpdatedAt        time.Time          `json:"updated_at"`
 }

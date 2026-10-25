@@ -65,3 +65,13 @@ func (e *ContactInUseError) Error() string {
 	return "This " + e.ContactLabel + " is linked to another account. Log in with it instead."
 }
 func (e *ContactInUseError) Unwrap() error { return ErrContactInUse }
+
+// DuplicateValueError means a unique organization field (cin, llpin, gstin,
+// email) already holds this value on another organization. It matches
+// ErrDuplicateValue with errors.Is and names the API field.
+type DuplicateValueError struct {
+	Field string
+}
+
+func (e *DuplicateValueError) Error() string { return ErrDuplicateValue.Error() + ": " + e.Field }
+func (e *DuplicateValueError) Unwrap() error { return ErrDuplicateValue }

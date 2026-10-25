@@ -21,8 +21,8 @@ export function getResendWaitSeconds(error: unknown): number | undefined {
   return error.numberField(otpErrorFields.resendIn);
 }
 
-/** True when the error is about the phone number itself (show it on the field). */
-export function isInvalidPhoneError(error: unknown): boolean {
+/** True when the error is about the phone number or email itself (show it on the field). */
+export function isInvalidContactError(error: unknown): boolean {
   return error instanceof ApiError && error.status === HTTP_STATUS.unprocessableEntity;
 }
 

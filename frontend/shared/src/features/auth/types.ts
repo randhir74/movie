@@ -17,9 +17,13 @@ export type KycStatus =
   | "REJECTED";
 export type AccountStatus = "active" | "suspended" | "deleted";
 
-export interface SendOtpRequest {
-  phone_number: string;
-}
+/** How a portal's users log in: the investor portal by mobile number, the partner portal by email. */
+export type LoginContactType = "phone" | "email";
+
+/** The contact an OTP is sent to: one of the two, never both. */
+export type OtpContact = { phone_number: string } | { email: string };
+
+export type SendOtpRequest = OtpContact;
 
 export interface SendOtpResponse {
   message: string;
@@ -29,10 +33,7 @@ export interface SendOtpResponse {
   resend_in: number;
 }
 
-export interface VerifyOtpRequest {
-  phone_number: string;
-  otp: string;
-}
+export type VerifyOtpRequest = OtpContact & { otp: string };
 
 /** The session itself arrives as an HttpOnly cookie, not in the body. */
 export interface VerifyOtpResponse {

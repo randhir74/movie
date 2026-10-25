@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Portal } from "@filmxfund/shared/config/routes";
 
 import { authApi } from "./api";
-import type { VerifyOtpRequest } from "./types";
+import type { SendOtpRequest, VerifyOtpRequest } from "./types";
 
 export const authKeys = {
   me: (portal: Portal) => ["auth", portal, "me"] as const,
@@ -17,7 +17,7 @@ export function useMe(portal: Portal) {
 
 export function useSendOtp(portal: Portal) {
   return useMutation({
-    mutationFn: (phoneNumber: string) => authApi.sendOtp(portal, { phone_number: phoneNumber }),
+    mutationFn: (body: SendOtpRequest) => authApi.sendOtp(portal, body),
   });
 }
 
