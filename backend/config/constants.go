@@ -62,7 +62,7 @@ const (
 	ContextSessionKey = "session"
 )
 
-// OTP (keys are scoped by user type: otp:{userType}:{phone})
+// OTP (keys are scoped by user type, purpose and contact: otp:{userType}:{purpose}:{contactType}:{value})
 const (
 	OTPKeyPrefix                    = "otp:"
 	OTPAttemptsKeyPrefix            = "otp_attempts:"
@@ -73,6 +73,13 @@ const (
 	DefaultOTPTTLSeconds            = 300
 	DefaultOTPResendCooldownSeconds = 30
 	DefaultOTPMaxAttempts           = 5
+)
+
+// OTP purposes: a code is only valid for the purpose it was sent for, so a login
+// code can't be used to add a contact and vice versa.
+const (
+	OTPPurposeLogin      = "login"
+	OTPPurposeAddContact = "add_contact"
 )
 
 // On-call support access (static token from config: oncall.token)

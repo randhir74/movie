@@ -73,7 +73,7 @@ func main() {
 
 	db := pg.DB()
 
-	if err := db.AutoMigrate(&models.PartnerUser{}, &models.InvestorUser{}, &models.Organization{}); err != nil {
+	if err := db.AutoMigrate(&models.PartnerUser{}, &models.InvestorUser{}, &models.Organization{}, &models.KYC{}); err != nil {
 		log.Fatalf("migration error: %v", err)
 	}
 
@@ -93,22 +93,24 @@ func main() {
 	investorRepo := repository.NewInvestorRepository(db)
 	partnerRepo := repository.NewPartnerRepository(db)
 	organizationRepo := repository.NewOrganizationRepository(db)
+	kycRepo := repository.NewKYCRepository(db)
 
 	// Services
 	sessionService := service.NewSessionService(rc, cfg.Auth.SessionTTL())
+	otpService := service.NewOTPService(rc, cfg.Auth)
 	portals := map[string]service.PortalAccount{
 		config.Investor: service.NewInvestorAccount(investorRepo),
-		// config.Partner: added with the partner login
+		config.Partner:  service.NewPartnerAccount(partnerRepo, organizationRepo, kycRepo),
 	}
-	authService := service.NewAuthService(db, rc, sessionService, portals, cfg.Auth)
+	authService := service.NewAuthService(service.NewGormTransactionRunner(db), otpService, sessionService, portals)
+	contactService := service.NewContactService(otpService, portals, sessionService)
 	investorService := service.NewInvestorService(investorRepo, sessionService)
-	partnerService := service.NewPartnerService(partnerRepo, sessionService)
 	organizationService := service.NewOrganizationService(organizationRepo)
 
 	// Controllers
 	authControl := controller.NewAuthController(authService, cfg.Auth)
 	investorController := controller.NewInvestorController(investorService)
-	PartnerController := controller.NewPartnerController(partnerService)
+	contactController := controller.NewContactController(contactService, cfg.Auth)
 	organizationController := controller.NewOrganizationController(organizationService)
 
 	// Auth middleware (one per portal; each reads its own cookie)
@@ -130,6 +132,10 @@ func main() {
 
 			investor.POST("/user", requireInvestor, investorController.CreateUser)
 			investor.GET("/me", requireInvestor, authControl.GetMe)
+
+			contacts := investor.Group("/contacts", requireInvestor)
+			contacts.POST("/otp/send", contactController.SendOTPCode)
+			contacts.POST("/otp/verify", contactController.VerifyOTPCode)
 		}
 
 		partner := api.Group("/partner")
@@ -139,8 +145,13 @@ func main() {
 			auth.POST("/otp/verify", authControl.VerifyPartnerOTP)
 			auth.POST("/logout", requirePartner, authControl.PartnerLogout)
 
-			partner.POST("/user", requirePartner, PartnerController.CreateUser)
+			// No signup details step: the first login creates the account,
+			// organization and PENDING KYC record.
 			partner.GET("/me", requirePartner, authControl.GetMe)
+
+			contacts := partner.Group("/contacts", requirePartner)
+			contacts.POST("/otp/send", contactController.SendOTPCode)
+			contacts.POST("/otp/verify", contactController.VerifyOTPCode)
 		}
 
 		// On-call support APIs: static token in the X-OnCall-Token header (oncall.token)

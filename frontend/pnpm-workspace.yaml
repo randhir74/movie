@@ -1,3 +1,31 @@
+packages:
+  - investor_portal
+  - partner_portal
+  - shared
+
+# One version of each dependency for the whole frontend. Packages refer to these
+# with "catalog:" so the two portal apps can never drift apart.
+catalog:
+  "@hookform/resolvers": ^6.0.0
+  "@tailwindcss/turbopack": ^4
+  "@tanstack/react-query": ^5.104.5
+  "@tanstack/react-query-devtools": ^5.104.5
+  "@types/node": ^22.20.5
+  "@types/react": ^19
+  "@types/react-dom": ^19
+  class-variance-authority: ^0.7.1
+  clsx: ^2.1.1
+  lucide-react: ^1.61.0
+  next: 16.4.2
+  react: 19.3.0
+  react-dom: 19.3.0
+  react-hook-form: ^7.90.0
+  server-only: ^0.0.1
+  tailwind-merge: ^3.7.0
+  tailwindcss: ^4
+  typescript: ^5
+  zod: ^4.6.7
+
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver

@@ -36,18 +36,22 @@ var OrganizationTypes = []OrganizationType{
 	OrganizationTypeOthers,
 }
 
+// Organization is the legal entity a partner acts for. It is created empty when
+// the partner account is created; its details are filled in during KYC, so every
+// detail is nullable. Its registered email is the partner's verified email
+// (PartnerUser.Email), not a column of its own.
 type Organization struct {
-	ID               uuid.UUID        `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
-	RefPartnerUserID uuid.UUID        `gorm:"type:uuid;not null;uniqueIndex" json:"ref_partner_user_id"`
-	OrgName          string           `gorm:"not null" json:"org_name"`
-	OrgType          OrganizationType `gorm:"not null" json:"org_type"`
-	DisplayName      string           `gorm:"not null" json:"display_name"`
-	Email            string           `gorm:"uniqueIndex:idx_organizations_email" json:"email"`
-	Cin              string           `gorm:"uniqueIndex:idx_organizations_cin;not null" json:"cin"`
-	LLPin            string           `gorm:"column:llpin;uniqueIndex:idx_organizations_llpin;not null" json:"llpin"`
-	GSTIn            string           `gorm:"column:gstin;uniqueIndex:idx_organizations_gstin;not null" json:"gstin"`
-	Address          string           `gorm:"not null" json:"address"`
-	Website          string           `json:"website"`
-	CreatedAt        time.Time        `json:"created_at"`
-	UpdatedAt        time.Time        `json:"updated_at"`
+	ID            uuid.UUID         `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
+	PartnerUserID uuid.UUID         `gorm:"type:uuid;not null;uniqueIndex" json:"partner_user_id"`
+	PartnerUser   PartnerUser       `gorm:"foreignKey:PartnerUserID" json:"-"`
+	OrgName       *string           `json:"org_name"`
+	OrgType       *OrganizationType `gorm:"type:text" json:"org_type"`
+	DisplayName   *string           `json:"display_name"`
+	Cin           *string           `gorm:"uniqueIndex:idx_organizations_cin" json:"cin"`
+	LLPin         *string           `gorm:"column:llpin;uniqueIndex:idx_organizations_llpin" json:"llpin"`
+	GSTIn         *string           `gorm:"column:gstin;uniqueIndex:idx_organizations_gstin" json:"gstin"`
+	Address       *string           `json:"address"`
+	Website       *string           `json:"website"`
+	CreatedAt     time.Time         `json:"created_at"`
+	UpdatedAt     time.Time         `json:"updated_at"`
 }
