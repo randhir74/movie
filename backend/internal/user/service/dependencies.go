@@ -60,7 +60,9 @@ type sessionUpdater interface {
 // built per login transaction (implemented by partnerLoginRepositories in partner_account_service.go).
 type partnerLoginStore interface {
 	FindOrCreatePartner(ctx context.Context, contact models.LoginIdentifier) (partner *models.PartnerUser, isNew bool, err error)
-	CreateEmptyOrganization(ctx context.Context, partnerUserID uuid.UUID) (*models.Organization, error)
+	// CreateEmptyOrganization creates the organization with only its registered email.
+	CreateEmptyOrganization(ctx context.Context, partnerUserID uuid.UUID, email string) (*models.Organization, error)
+	// CreateKYC creates the KYC record with its configured verification cases and documents.
 	CreateKYC(ctx context.Context, kyc *models.KYC) error
 	// FindOrganizationKYC returns the KYC record of the partner's organization.
 	FindOrganizationKYC(ctx context.Context, partnerUserID uuid.UUID) (*models.KYC, error)
@@ -80,5 +82,6 @@ type investorNameSetter interface {
 // organizationStore loads and saves organizations (implemented by OrganizationRepository).
 type organizationStore interface {
 	GetByID(ctx context.Context, id string) (*models.Organization, error)
+	GetByPartnerUserID(ctx context.Context, partnerUserID uuid.UUID) (*models.Organization, error)
 	UpdateOrganization(ctx context.Context, organization *models.Organization) error
 }

@@ -52,5 +52,5 @@ logs in to each portal separately and has two independent accounts.
 | API: organizations & KYC | In development | Organization + `PENDING` KYC are created at partner signup; KYC submission and review are not built. |
 | API: on-call organization update | Live | `PATCH /api/oncall/organization/:id` |
 | Investor web app | In development | `frontend/investor_portal` (port 3000): phone login, signup (name), placeholder dashboard, and for now the public landing, films and legal pages (OQ-008). |
-| Partner web app | In development | `frontend/partner_portal` (port 3001): phone login straight to a placeholder dashboard. Email-first login (AUTH-013) is not built yet. |
+| Partner web app | In development | `frontend/partner_portal` (port 3001): email-only login (AUTH-023) straight to a placeholder dashboard. |
 | Shared frontend code | Live | `frontend/shared`: design system, API client and the login flow, used by both apps as source in one pnpm workspace. |

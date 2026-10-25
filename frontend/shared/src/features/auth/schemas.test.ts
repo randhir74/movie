@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { otpSchema, phoneSchema, toE164, toNationalNumber } from "./schemas";
+import { emailSchema, otpSchema, phoneSchema, toE164, toNationalNumber } from "./schemas";
 
 describe("phoneSchema", () => {
   it.each(["9876543210", "98765 43210", "+91 98765 43210", "09876543210"])(
@@ -25,5 +25,15 @@ describe("otpSchema", () => {
     expect(otpSchema.safeParse("123456").success).toBe(true);
     expect(otpSchema.safeParse("12345").success).toBe(false);
     expect(otpSchema.safeParse("12 456").success).toBe(false);
+  });
+});
+
+describe("emailSchema", () => {
+  it("trims and lower-cases the email", () => {
+    expect(emailSchema.parse("  Studio@Example.COM ")).toBe("studio@example.com");
+  });
+
+  it.each(["", "studio", "studio@", "@example.com"])("rejects %s", (input) => {
+    expect(emailSchema.safeParse(input).success).toBe(false);
   });
 });

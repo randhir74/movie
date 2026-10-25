@@ -18,7 +18,7 @@ built) live next to the code in `backend/` and `frontend/`.
 | [System overview](system-overview.md) | The two portals, the API, and how they fit together | Current |
 | [Data model](data-model.md) | Core entities, their statuses and lifecycles | Current |
 | **Feature specifications** | | |
-| [Authentication](features/authentication.md) | Login, signup and contacts for both portals | API: Live · UI: Live (phone) |
+| [Authentication](features/authentication.md) | Login, signup and contacts for both portals | API: Live · UI: Live (investor: phone, partner: email) |
 | [Partner onboarding: organization & KYC](features/partner-onboarding.md) | Creating the partner's organization and its KYC record | In development |
 | [Film proposals](features/film-proposals.md) | Partners proposing films for funding | Planned |
 | [Investor discovery & investment](features/investor-discovery-and-investment.md) | Investors browsing proposals and investing | Planned |

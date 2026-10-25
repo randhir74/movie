@@ -19,9 +19,11 @@ partner_users ──1:1── organizations ──1:1── kyc (ORGANIZATION)
 | Entity | Purpose | Key fields | Status |
 | --- | --- | --- | --- |
 | **Investor user** | An account on the Investor portal | verified phone number and/or verified email (at least one), first/last name, KYC status, account status | Live |
-| **Partner user** | An account on the Partner portal | verified email and/or verified phone number (at least one), account status | In development |
-| **Organization** | The legal entity a partner acts for | legal name, display name, type, CIN / LLPIN / GSTIN, address, website (all collected during KYC); registered email = the partner's verified email | In development |
+| **Partner user** | An account on the Partner portal | verified email (always; the login identifier), optional verified phone number, account status | In development |
+| **Organization** | The legal entity a partner acts for | legal name, display name, type, CIN / LLPIN / GSTIN, address, website (all collected during KYC); registered email (copied from the creating partner's verified email at signup; later members keep their own emails) | In development |
 | **KYC** | Verification record for an organization (now) or an individual (later) | verification type, status, rejection reason | In development |
+| **Verification case** | One check within a KYC; today one per required document | KYC, document type, status, rejection reason, verified by | In development |
+| **Verification document** | The file submitted for one case (exactly one per case) | case, document type, file link (empty until uploaded), status, rejection reason, verified by | In development |
 | **Film proposal** | A film project submitted for funding | see [Film proposals](features/film-proposals.md) | Planned |
 | **Investment** | An investor's commitment to a proposal | see [Investor discovery & investment](features/investor-discovery-and-investment.md) | Planned |
 

@@ -13,6 +13,7 @@ import (
 	"backend/config"
 	apperrors "backend/internal/common-pkg/errors"
 	redisclient "backend/internal/common-pkg/redis"
+	"backend/internal/user/models"
 )
 
 const (
@@ -196,5 +197,38 @@ func TestMalformedOTPDoesNotUseAnAttempt(t *testing.T) {
 	var invalidErr *apperrors.InvalidOTPError
 	if !errors.As(err, &invalidErr) || invalidErr.AttemptsRemaining != testMaxAttempts-1 {
 		t.Errorf("first real wrong attempt: err = %v, want %d attempts left", err, testMaxAttempts-1)
+	}
+}
+
+func TestPartnerPortalLogsInByEmailOnly(t *testing.T) {
+	cases := []struct {
+		name, phone, email string
+		want               models.LoginIdentifier
+		wantErr            bool
+	}{
+		{name: "phone only is rejected", phone: testPhone, wantErr: true},
+		{name: "email is used", email: "Studio@Example.com", want: models.LoginIdentifier{Type: config.Email, Value: "studio@example.com"}},
+		{name: "phone is ignored when email is sent", phone: testPhone, email: "studio@example.com", want: models.LoginIdentifier{Type: config.Email, Value: "studio@example.com"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := resolveLoginContact(config.Partner, tc.phone, tc.email)
+			if tc.wantErr {
+				if !errors.Is(err, apperrors.ErrInvalidInput) {
+					t.Fatalf("err = %v, want ErrInvalidInput", err)
+				}
+				return
+			}
+			if err != nil || got != tc.want {
+				t.Fatalf("got %+v, %v; want %+v", got, err, tc.want)
+			}
+		})
+	}
+}
+
+func TestInvestorPortalStillPrefersPhone(t *testing.T) {
+	got, err := resolveLoginContact(config.Investor, testPhone, "investor@example.com")
+	if err != nil || got.Type != config.PhoneNumber {
+		t.Fatalf("got %+v, %v; want the phone number", got, err)
 	}
 }

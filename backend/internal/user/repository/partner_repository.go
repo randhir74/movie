@@ -24,33 +24,21 @@ func (r *PartnerRepository) WithTx(tx *gorm.DB) *PartnerRepository {
 	return &PartnerRepository{db: tx}
 }
 
-// FindOrCreateByPhone returns the partner with this phone number, creating one
-// (status=active) that holds the number if needed. isNew reports whether it was
-// created.
-func (r *PartnerRepository) FindOrCreateByPhone(ctx context.Context, phoneNumber string) (partner *models.PartnerUser, isNew bool, err error) {
-	partner = newPartner()
-	partner.PhoneNumber = &phoneNumber
-	return r.findOrCreate(ctx, partner, config.PhoneNumber, phoneNumber)
-}
-
-// FindOrCreateByEmail is FindOrCreateByPhone for email logins. The email must
-// already be normalized (lower-case).
+// FindOrCreateByEmail returns the partner with this email, creating one
+// (status=active) that holds the email if needed. isNew reports whether it was
+// created. The email must already be normalized (lower-case). Partners log in by
+// email only, so there is no phone lookup.
 func (r *PartnerRepository) FindOrCreateByEmail(ctx context.Context, email string) (partner *models.PartnerUser, isNew bool, err error) {
 	partner = newPartner()
 	partner.Email = &email
-	return r.findOrCreate(ctx, partner, config.Email, email)
-}
-
-func (r *PartnerRepository) findOrCreate(ctx context.Context, partner *models.PartnerUser, contactType, value string) (*models.PartnerUser, bool, error) {
-	column := contactColumns[contactType]
-	isNew, err := createIfAbsent(ctx, r.db, partner, column)
+	isNew, err = createIfAbsent(ctx, r.db, partner, contactColumns[config.Email])
 	if err != nil {
 		return nil, false, fmt.Errorf("failed to create partner: %w", err)
 	}
 	if isNew {
 		return partner, true, nil
 	}
-	existing, err := r.findBy(ctx, column, value)
+	existing, err := r.findBy(ctx, contactColumns[config.Email], email)
 	return existing, false, err
 }
 

@@ -37,8 +37,9 @@ export const authContent = {
   /** Joins the Terms and Privacy links inside a sentence. */
   linkSeparator: " and ",
 
+  loginTitle: "Log in or sign up",
+
   phoneStep: {
-    title: "Log in or sign up",
     description: (codeLength: number) =>
       `Enter your mobile number to continue. We’ll text you a ${codeLength}${NON_BREAKING_HYPHEN}digit code to confirm it’s you.`,
     phoneLabel: "Mobile number",
@@ -49,8 +50,18 @@ export const authContent = {
     submitting: "Sending code…",
   },
 
+  emailStep: {
+    description: (codeLength: number) =>
+      `Enter your organization’s email to continue. We’ll email you a ${codeLength}${NON_BREAKING_HYPHEN}digit code to confirm it’s you.`,
+    emailLabel: "Work email",
+    emailPlaceholder: "you@yourstudio.com",
+    emailHint: "Use your organization’s email address. We verify partners by their email domain.",
+    submit: "Continue",
+    submitting: "Sending code…",
+  },
+
   otpStep: {
-    changeNumber: "Change number",
+    changeContact: { phone: "Change number", email: "Change email" },
     title: "Enter verification code",
     sentToPrefix: (codeLength: number) =>
       `We sent a ${codeLength}${NON_BREAKING_HYPHEN}digit code to `,
@@ -70,6 +81,7 @@ export const authContent = {
   validation: {
     phoneInvalid: (length: number) =>
       `Enter a valid ${length}${NON_BREAKING_HYPHEN}digit mobile number.`,
+    emailInvalid: "Enter a valid email address, like you@yourstudio.com.",
     otpIncomplete: (length: number) => `Enter the ${length}${NON_BREAKING_HYPHEN}digit code.`,
   },
 

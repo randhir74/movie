@@ -25,9 +25,19 @@ export class ApiError extends Error {
 
   /** Reads a numeric field from the error response body, if present. */
   numberField(fieldName: string): number | undefined {
-    if (!this.body || typeof this.body !== "object" || !(fieldName in this.body)) return undefined;
-    const value = (this.body as Record<string, unknown>)[fieldName];
+    const value = this.bodyField(fieldName);
     return typeof value === "number" ? value : undefined;
+  }
+
+  /** Reads a string field from the error response body, if present. */
+  stringField(fieldName: string): string | undefined {
+    const value = this.bodyField(fieldName);
+    return typeof value === "string" ? value : undefined;
+  }
+
+  private bodyField(fieldName: string): unknown {
+    if (!this.body || typeof this.body !== "object" || !(fieldName in this.body)) return undefined;
+    return (this.body as Record<string, unknown>)[fieldName];
   }
 }
 

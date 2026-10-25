@@ -81,6 +81,17 @@
   .field-group-input {
     @apply h-full min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-subtle;
   }
+  /* Multi-line input: <textarea class="field field-multiline"> */
+  .field-multiline {
+    @apply h-auto min-h-28 resize-y py-3;
+  }
+  /* Read-only value shown in place of an input (e.g. a verified email). */
+  .field-static {
+    @apply flex h-12 w-full items-center gap-3 rounded-sm border border-line bg-sunken px-4 type-body text-fg-muted;
+    & svg {
+      @apply size-4 shrink-0 text-fg-subtle;
+    }
+  }
   .field-label {
     @apply type-label text-fg;
   }
@@ -122,6 +133,29 @@
   }
   .checkbox-mark {
     @apply pointer-events-none invisible absolute size-3.5 text-on-gold peer-checked:visible;
+  }
+
+  /* ---------- Choice chip (radio styled as a selectable tile) ----------
+     <fieldset data-invalid?><label class="chip"><input type="radio" class="sr-only" /><span class="chip-dot" />Label</label></fieldset>
+     Gold marks the selected chip, the same as a focused field. */
+  .chip {
+    @apply flex h-12 cursor-pointer items-center gap-3 rounded-sm border border-line bg-surface px-4 type-label text-fg-muted transition-colors select-none;
+    @apply hover:border-line-strong hover:text-fg;
+    &:has(:checked) {
+      @apply border-gold bg-tint-gold text-fg;
+    }
+    &:has(:focus-visible) {
+      @apply outline-2 outline-offset-2 outline-gold;
+    }
+    [data-invalid] & {
+      @apply border-danger;
+    }
+  }
+  .chip-dot {
+    @apply size-4 shrink-0 rounded-full border-[1.5px] border-line-strong transition-[border];
+    .chip:has(:checked) & {
+      @apply border-[5px] border-gold;
+    }
   }
 
   /* ---------- Notice (inline message box) ---------- */

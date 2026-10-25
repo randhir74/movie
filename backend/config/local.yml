@@ -41,3 +41,16 @@ auth:
 
 oncall:
   token: "a0eegC2O7j2pHJlHSxzLFz5CptU8ulYK"  # static token for on-call APIs (min 32 chars); empty disables them
+
+kyc:
+  # Documents a new KYC asks for, per user type: one verification case and one
+  # document each. Investor KYC isn't created yet; its list is used once it is.
+  documents:
+    partner:
+      - certificate_of_incorporation
+      - memorandum_of_association
+      - organization_pan
+      - gst_verification
+    investor:
+      - pan_card
+      - aadhaar

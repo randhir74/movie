@@ -106,6 +106,14 @@ const (
 	Partner  = "partner"
 )
 
+// LoginContactTypes lists the contacts each portal accepts for login and signup.
+// Partners use email only: a partner belongs to an organization, and the email
+// domain is how we verify that. Partners can still add a phone number later.
+var LoginContactTypes = map[string][]string{
+	Investor: {PhoneNumber, Email},
+	Partner:  {Email},
+}
+
 // KYC statuses
 const (
 	KYCStatusNotStarted  = "not_started"

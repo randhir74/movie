@@ -38,12 +38,14 @@ var OrganizationTypes = []OrganizationType{
 
 // Organization is the legal entity a partner acts for. It is created empty when
 // the partner account is created; its details are filled in during KYC, so every
-// detail is nullable. Its registered email is the partner's verified email
-// (PartnerUser.Email), not a column of its own.
+// detail is nullable except Email: the organization's registered email, copied
+// at signup from the verified email of the partner who created it. It is the
+// organization's own value, so users added to the organization later keep
+// their own emails.
 type Organization struct {
 	ID            uuid.UUID         `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
 	PartnerUserID uuid.UUID         `gorm:"type:uuid;not null;uniqueIndex" json:"partner_user_id"`
-	PartnerUser   PartnerUser       `gorm:"foreignKey:PartnerUserID" json:"-"`
+	Email         *string           `gorm:"uniqueIndex:idx_organizations_email" json:"email"`
 	OrgName       *string           `json:"org_name"`
 	OrgType       *OrganizationType `gorm:"type:text" json:"org_type"`
 	DisplayName   *string           `json:"display_name"`

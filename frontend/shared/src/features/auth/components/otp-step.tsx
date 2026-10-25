@@ -13,34 +13,34 @@ import { formatCountdown, secondsToMinutes } from "@filmxfund/shared/lib/format"
 import { useCountdown } from "@filmxfund/shared/lib/hooks/use-countdown";
 
 import { OTP_LENGTH } from "../constants";
+import type { LoginContact } from "../contact";
 import { authContent } from "../content";
 import { getResendWaitSeconds, getSendOtpErrorMessage, getVerifyOtpErrorMessage } from "../errors";
-import { formatMobileNumber } from "../format";
 import { useSendOtp, useVerifyOtp } from "../hooks";
-import { otpFormSchema, toE164, type OtpFormValues } from "../schemas";
+import { otpFormSchema, type OtpFormValues } from "../schemas";
 import { AuthHeading } from "./auth-heading";
 
 const content = authContent.otpStep;
 
 export interface OtpStepProps {
   portal: Portal;
-  nationalNumber: string;
+  contact: LoginContact;
   expiresInSeconds?: number;
   resendInSeconds: number;
   /** True while navigating away after a successful verification. */
   isNavigating: boolean;
-  onChangeNumber: () => void;
+  onChangeContact: () => void;
   onVerified: (isNewUser: boolean) => void;
 }
 
 /** Step 2: enter the one-time code, with resend once the cooldown ends. */
 export function OtpStep({
   portal,
-  nationalNumber,
+  contact,
   expiresInSeconds,
   resendInSeconds,
   isNavigating,
-  onChangeNumber,
+  onChangeContact,
   onVerified,
 }: OtpStepProps) {
   const verifyOtp = useVerifyOtp(portal);
@@ -54,7 +54,6 @@ export function OtpStep({
     defaultValues: { otp: "" },
   });
 
-  const phoneNumber = toE164(nationalNumber);
   const resendErrorMessage =
     resendOtp.error && getResendWaitSeconds(resendOtp.error) === undefined
       ? getSendOtpErrorMessage(resendOtp.error)
@@ -72,14 +71,14 @@ export function OtpStep({
 
   const handleSubmit = form.handleSubmit(({ otp }) => {
     verifyOtp.mutate(
-      { phone_number: phoneNumber, otp },
+      { ...contact.request, otp },
       { onSuccess: (response) => onVerified(response.is_new_user) },
     );
   });
 
   const handleResend = () => {
     clearFeedback();
-    resendOtp.mutate(phoneNumber, {
+    resendOtp.mutate(contact.request, {
       onSuccess: (response) => {
         resendCountdown.restart(response.resend_in);
         setCodeExpiresInSeconds(response.expires_in);
@@ -94,9 +93,9 @@ export function OtpStep({
 
   return (
     <div className="flex flex-col gap-8">
-      <Button variant="ghost" size="sm" onClick={onChangeNumber} className="-ml-3 self-start">
+      <Button variant="ghost" size="sm" onClick={onChangeContact} className="-ml-3 self-start">
         <ArrowLeft aria-hidden />
-        {content.changeNumber}
+        {content.changeContact[contact.type]}
       </Button>
 
       <AuthHeading
@@ -104,7 +103,7 @@ export function OtpStep({
         description={
           <>
             {content.sentToPrefix(OTP_LENGTH)}
-            <strong className="font-semibold text-fg">{formatMobileNumber(nationalNumber)}</strong>
+            <strong className="font-semibold text-fg">{contact.displayValue}</strong>
             {content.sentToSuffix}
             {codeExpiresInSeconds !== undefined &&
               content.expiresIn(secondsToMinutes(codeExpiresInSeconds))}

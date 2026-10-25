@@ -29,9 +29,16 @@ export const otpSchema = z
   .string()
   .regex(new RegExp(`^\\d{${OTP_LENGTH}}$`), validation.otpIncomplete(OTP_LENGTH));
 
+/** Email -> trimmed, lower-case email (the backend normalizes the same way). */
+export const emailSchema = z.string().trim().toLowerCase().pipe(z.email(validation.emailInvalid));
+
 export const phoneFormSchema = z.object({ phone: phoneSchema });
 export type PhoneFormInput = z.input<typeof phoneFormSchema>;
 export type PhoneFormOutput = z.output<typeof phoneFormSchema>;
+
+export const emailFormSchema = z.object({ email: emailSchema });
+export type EmailFormInput = z.input<typeof emailFormSchema>;
+export type EmailFormOutput = z.output<typeof emailFormSchema>;
 
 export const otpFormSchema = z.object({ otp: otpSchema });
 export type OtpFormValues = z.infer<typeof otpFormSchema>;

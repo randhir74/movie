@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, CircleAlert, Info, Lock } from "lucide-react";
+import { ArrowRight, CircleAlert, Lock } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@filmxfund/shared/components/ui/button";
@@ -17,17 +17,18 @@ import {
   MOBILE_NUMBER_LENGTH,
   OTP_LENGTH,
 } from "../constants";
+import { phoneContact, type LoginContact } from "../contact";
 import { authContent } from "../content";
-import { getResendWaitSeconds, getSendOtpErrorMessage, isInvalidPhoneError } from "../errors";
+import { getResendWaitSeconds, getSendOtpErrorMessage, isInvalidContactError } from "../errors";
 import { useSendOtp } from "../hooks";
-import { phoneFormSchema, toE164, type PhoneFormInput, type PhoneFormOutput } from "../schemas";
+import { phoneFormSchema, type PhoneFormInput, type PhoneFormOutput } from "../schemas";
 import { AuthHeading } from "./auth-heading";
-import { TermsAndPrivacyLinks } from "./legal-links";
+import { LoginStepFooter } from "./login-step-footer";
 
 const content = authContent.phoneStep;
 
 export interface CodeSentDetails {
-  nationalNumber: string;
+  contact: LoginContact;
   /** Unknown when we land here because a code was already sent recently. */
   expiresInSeconds?: number;
   resendInSeconds: number;
@@ -36,7 +37,7 @@ export interface CodeSentDetails {
 export interface PhoneStepProps {
   portal: Portal;
   initialNationalNumber: string;
-  /** What happens when the number has no account yet; differs per portal. */
+  /** What happens when the contact has no account yet; differs per portal. */
   newUserNotice: string;
   onCodeSent: (details: CodeSentDetails) => void;
 }
@@ -57,13 +58,15 @@ export function PhoneStep({
   const enteredDigitCount = useWatch({ control: form.control, name: "phone" }).length;
   const phoneError = form.formState.errors.phone?.message;
   const isPartiallyEntered = enteredDigitCount > 0 && enteredDigitCount < MOBILE_NUMBER_LENGTH;
-  const requestError = sendOtp.error && !isInvalidPhoneError(sendOtp.error) ? sendOtp.error : null;
+  const requestError =
+    sendOtp.error && !isInvalidContactError(sendOtp.error) ? sendOtp.error : null;
 
   const handleSubmit = form.handleSubmit(({ phone: nationalNumber }) => {
-    sendOtp.mutate(toE164(nationalNumber), {
+    const contact = phoneContact(nationalNumber);
+    sendOtp.mutate(contact.request, {
       onSuccess: (response) =>
         onCodeSent({
-          nationalNumber,
+          contact,
           expiresInSeconds: response.expires_in,
           resendInSeconds: response.resend_in,
         }),
@@ -71,8 +74,8 @@ export function PhoneStep({
         // A code was sent moments ago and is still valid: go straight to entering it.
         const waitSeconds = getResendWaitSeconds(error);
         if (waitSeconds !== undefined) {
-          onCodeSent({ nationalNumber, resendInSeconds: waitSeconds });
-        } else if (isInvalidPhoneError(error)) {
+          onCodeSent({ contact, resendInSeconds: waitSeconds });
+        } else if (isInvalidContactError(error)) {
           form.setError("phone", {
             message: authContent.validation.phoneInvalid(MOBILE_NUMBER_LENGTH),
           });
@@ -83,7 +86,7 @@ export function PhoneStep({
 
   return (
     <div className="flex flex-col gap-8">
-      <AuthHeading title={content.title} description={content.description(OTP_LENGTH)} />
+      <AuthHeading title={authContent.loginTitle} description={content.description(OTP_LENGTH)} />
 
       <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-6">
         <Controller
@@ -133,13 +136,7 @@ export function PhoneStep({
         </Button>
       </form>
 
-      <Notice icon={Info}>{newUserNotice}</Notice>
-
-      <p className="text-center type-body-s text-fg-subtle">
-        {authContent.legalConsent.beforeLinks}
-        <TermsAndPrivacyLinks />
-        {authContent.legalConsent.afterLinks}
-      </p>
+      <LoginStepFooter newUserNotice={newUserNotice} />
     </div>
   );
 }

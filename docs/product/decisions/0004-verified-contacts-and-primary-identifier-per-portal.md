@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Accepted |
+| **Status** | Accepted; partner login amended by [0005](0005-partner-login-by-email-only.md) (email only) |
 | **Date** | 2026-10-23 |
 | **Deciders** | Product team |
 | **Amends** | [0002](0002-passwordless-otp-login.md) (which identifier each portal leads with) |

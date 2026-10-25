@@ -10,12 +10,14 @@ import (
 
 	"backend/config"
 	apperrors "backend/internal/common-pkg/errors"
+	"backend/internal/user/handler"
 	"backend/internal/user/models"
 	"backend/internal/user/repository"
 )
 
-// PartnerAccountService is the partner portal's PortalAccount. Signup asks for
-// nothing beyond the verified contact: the first login creates the partner, an
+// PartnerAccountService is the partner portal's PortalAccount. Partners log in by
+// email only (config.LoginContactTypes). Signup asks for nothing beyond the
+// verified email: the first login creates the partner, an
 // empty organization and the organization's PENDING KYC record, all in the login
 // transaction, so a partner never exists without them.
 type PartnerAccountService struct {
@@ -26,13 +28,13 @@ type PartnerAccountService struct {
 func NewPartnerAccount(
 	partnerRepo *repository.PartnerRepository,
 	organizationRepo *repository.OrganizationRepository,
-	kycRepo *repository.KYCRepository,
+	kycHandler *handler.KYCHandler,
 ) *PartnerAccountService {
 	newLoginStore := func(tx *gorm.DB) partnerLoginStore {
 		return &partnerLoginRepositories{
 			partnersRepo:      partnerRepo.WithTx(tx),
 			organizationsRepo: organizationRepo.WithTx(tx),
-			kyc:               kycRepo.WithTx(tx),
+			kyc:               kycHandler.WithTx(tx),
 		}
 	}
 	return &PartnerAccountService{newLoginStore: newLoginStore, contacts: partnerRepo}
@@ -47,7 +49,8 @@ func (a *PartnerAccountService) LoginAccount(ctx context.Context, tx *gorm.DB, c
 
 	var kyc *models.KYC
 	if isNew {
-		kyc, err = createOrganizationWithPendingKYC(ctx, store, partner.ID)
+		// Partners log in by email only, so the login contact is the verified email.
+		kyc, err = createOrganizationWithPendingKYC(ctx, store, partner.ID, contact.Value)
 	} else {
 		kyc, err = store.FindOrganizationKYC(ctx, partner.ID)
 	}
@@ -69,10 +72,10 @@ func (a *PartnerAccountService) AttachContact(ctx context.Context, profileID str
 	return a.contacts.AttachContact(ctx, profileID, contact)
 }
 
-// createOrganizationWithPendingKYC creates the partner's empty organization and
-// its KYC record (type ORGANIZATION, status PENDING).
-func createOrganizationWithPendingKYC(ctx context.Context, store partnerLoginStore, partnerUserID uuid.UUID) (*models.KYC, error) {
-	organization, err := store.CreateEmptyOrganization(ctx, partnerUserID)
+// createOrganizationWithPendingKYC creates the partner's organization, holding
+// only its registered email, and its KYC record (type ORGANIZATION, status PENDING).
+func createOrganizationWithPendingKYC(ctx context.Context, store partnerLoginStore, partnerUserID uuid.UUID, email string) (*models.KYC, error) {
+	organization, err := store.CreateEmptyOrganization(ctx, partnerUserID, email)
 	if err != nil {
 		return nil, err
 	}
@@ -92,26 +95,22 @@ func createOrganizationWithPendingKYC(ctx context.Context, store partnerLoginSto
 type partnerLoginRepositories struct {
 	partnersRepo      *repository.PartnerRepository
 	organizationsRepo *repository.OrganizationRepository
-	kyc               *repository.KYCRepository
+	kyc               *handler.KYCHandler
 }
 
 func (r *partnerLoginRepositories) FindOrCreatePartner(ctx context.Context, contact models.LoginIdentifier) (*models.PartnerUser, bool, error) {
-	switch contact.Type {
-	case config.PhoneNumber:
-		return r.partnersRepo.FindOrCreateByPhone(ctx, contact.Value)
-	case config.Email:
-		return r.partnersRepo.FindOrCreateByEmail(ctx, contact.Value)
-	default:
-		return nil, false, fmt.Errorf("unsupported contact type %q", contact.Type)
+	if contact.Type != config.Email {
+		return nil, false, fmt.Errorf("partners log in by email only, got %q", contact.Type)
 	}
+	return r.partnersRepo.FindOrCreateByEmail(ctx, contact.Value)
 }
 
-func (r *partnerLoginRepositories) CreateEmptyOrganization(ctx context.Context, partnerUserID uuid.UUID) (*models.Organization, error) {
-	return r.organizationsRepo.CreateEmpty(ctx, partnerUserID)
+func (r *partnerLoginRepositories) CreateEmptyOrganization(ctx context.Context, partnerUserID uuid.UUID, email string) (*models.Organization, error) {
+	return r.organizationsRepo.CreateEmpty(ctx, partnerUserID, email)
 }
 
 func (r *partnerLoginRepositories) CreateKYC(ctx context.Context, kyc *models.KYC) error {
-	return r.kyc.Create(ctx, kyc)
+	return r.kyc.CreateKYC(ctx, config.Partner, kyc)
 }
 
 func (r *partnerLoginRepositories) FindOrganizationKYC(ctx context.Context, partnerUserID uuid.UUID) (*models.KYC, error) {

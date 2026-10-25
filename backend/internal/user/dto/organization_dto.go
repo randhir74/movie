@@ -37,7 +37,6 @@ type OrganizationResponse struct {
 	UpdatedAt     time.Time `json:"updated_at"`
 }
 
-// ToOrganizationResponse expects o.PartnerUser to be loaded (for the email).
 func ToOrganizationResponse(o *models.Organization) OrganizationResponse {
 	orgType := ""
 	if o.OrgType != nil {
@@ -49,7 +48,7 @@ func ToOrganizationResponse(o *models.Organization) OrganizationResponse {
 		OrgName:       valueOrEmpty(o.OrgName),
 		OrgType:       orgType,
 		DisplayName:   valueOrEmpty(o.DisplayName),
-		Email:         valueOrEmpty(o.PartnerUser.Email),
+		Email:         valueOrEmpty(o.Email),
 		Cin:           valueOrEmpty(o.Cin),
 		LLPin:         valueOrEmpty(o.LLPin),
 		GSTIn:         valueOrEmpty(o.GSTIn),

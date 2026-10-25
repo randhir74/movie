@@ -14,13 +14,15 @@ entity. Every partner user therefore has an organization, and every organization
 record** that tracks FilmXFund's verification of it.
 
 When a partner signs up, the organization is created and its KYC record starts in **`PENDING`**.
-Signup asks for nothing except a verified email or mobile number. The organization starts with no
+Signup asks for nothing except a verified email ([AUTH-023](authentication.md)). The organization starts with no
 details, and the partner provides them as part of KYC, when they choose to. Missing organization
 details or a pending KYC never block the partner from using the portal. What fundraising will
 require is defined with that feature.
 
-The organization's registered email is the partner's verified email
-([ADR 0004](../decisions/0004-verified-contacts-and-primary-identifier-per-portal.md)).
+The organization's registered email is copied at signup from the verified email of the partner who
+creates it ([ADR 0004](../decisions/0004-verified-contacts-and-primary-identifier-per-portal.md),
+[ADR 0005](../decisions/0005-partner-login-by-email-only.md)). It is stored on the organization
+itself, so people added to the organization later can have their own, different emails.
 
 KYC for investors will follow the same model in a later release; it is not part of this release.
 
@@ -30,14 +32,21 @@ KYC for investors will follow the same model in a later release; it is not part 
   linked to it.
 - As a **partner**, I want to see my organization's verification status and exactly what is still
   needed, so I know why something is locked and how to unlock it.
+- As a **new partner**, I want to add my company's details right after signing up while I have
+  them to hand, or skip that and look around first.
 - As **operations**, I want to correct an organization's details when a partner reports a mistake.
 
 ## 3. Flow
 
 ```
 First code verified ─▶ Partner account ─▶ Organization (no details yet) ─▶ KYC record (PENDING)
+                                                                              └─▶ one case + document per required document (PENDING)
                                                     │
-               Partner adds organization details + documents as part of KYC (planned)
+                              Organization setup (first login only, ORG-015)
+                              ├─▶ Save and continue: details saved, KYC stays PENDING ─▶ dashboard
+                              └─▶ Skip for now: nothing saved ─▶ dashboard shows a reminder (ORG-016)
+                                                    │
+               Partner reviews details + uploads documents as part of KYC (planned)
                                                     ▼
                                               SUBMITTED ─▶ VERIFIED
                                                     │
@@ -51,7 +60,7 @@ First code verified ─▶ Partner account ─▶ Organization (no details yet) 
 | --- | --- | --- |
 | ORG-001 | Creating a partner account (the first verified code on the partner portal) creates exactly **one organization** owned by that partner user. | Live (API) |
 | ORG-002 | Creating an organization creates its **KYC record** with verification type `ORGANIZATION` and status **`PENDING`**, in the same transaction — an organization never exists without its KYC record. | Live (API) |
-| ORG-003 | An organization records: legal name, display name, organization type, address, website, and the registration identifiers that apply to its type (CIN, LLPIN, GSTIN). All of these are collected during KYC (ORG-012); none is required to create the organization. | Live (data model) · Collection: Planned |
+| ORG-003 | An organization records: legal name, display name, organization type, address, website, and the registration identifiers that apply to its type (CIN, LLPIN, GSTIN). The partner can enter them in organization setup (ORG-015) and submits them with KYC (ORG-012); none is required to create the organization. | Live |
 | ORG-004 | Organization types: Individual, Private Limited, LLP, Partnership, Public Limited, Others. | Live (API validation) |
 | ORG-005 | CIN, LLPIN and GSTIN are stored upper-case; the organization email is stored lower-case. | Live (on-call update) |
 | ORG-006 | Operations can correct an organization's details through the on-call API (partial update; required fields cannot be blanked). | Live |
@@ -60,8 +69,12 @@ First code verified ─▶ Partner account ─▶ Organization (no details yet) 
 | ORG-009 | Operations move KYC to `VERIFIED`, `REQUIRES_ACTION` or `REJECTED`; `REJECTED` and `REQUIRES_ACTION` always include a reason shown to the partner. | Planned |
 | ORG-010 | Missing organization details or a KYC that is not `VERIFIED` never block the partner from logging in or using the portal. Requirements for fundraising are defined with that feature. | Planned |
 | ORG-011 | Investor KYC (verification type `INDIVIDUAL`) uses the same KYC record and statuses. | Planned (later release) |
-| ORG-012 | Organization details (ORG-003) are entered by the partner as part of KYC submission (ORG-008), never at signup. | Planned |
-| ORG-013 | The organization's registered email is its partner's verified email; it is not entered separately. A partner who signed up with a mobile number has an organization without an email until they verify one ([AUTH-015](authentication.md)). | Live (API) |
+| ORG-012 | Organization details (ORG-003) are reviewed and submitted with the KYC documents (ORG-008). They are never required at signup; the partner may enter them earlier (ORG-015). | Planned |
+| ORG-013 | The organization's registered email is copied at signup from the creating partner's verified email; it is not entered separately. It is stored on the organization and unique across organizations. Partners sign up by email only ([AUTH-023](authentication.md)), so every organization has one from the start. | Live (API) |
+| ORG-015 | After their **first** login, a partner is offered **organization setup**: legal name, display name, type, the registration number for that type, GSTIN, registered address and website. Every field is optional, and **Skip for now** leaves without saving. Saving sends only what changed and does not change the KYC status. The same screen is reachable later from the dashboard. | Live |
+| ORG-016 | Until an organization has a legal name and type, the partner dashboard shows a reminder card linking to organization setup. It never blocks anything (ORG-010). | Live |
+| ORG-017 | The registration number asked for depends on the organization type: **CIN** for private and public limited companies, **LLPIN** for LLPs, none for partnerships, sole proprietors and others. **GSTIN** is optional for every type. Formats are checked in the app and the API: CIN `U12345MH2020PTC123456`, LLPIN `AAB-1234`, GSTIN `27ABCDE1234F1Z5`. A value already used by another organization is refused on that field. | Live (proposed answer to [OQ-002](../open-questions.md)) |
+| ORG-014 | Creating a KYC record also creates one **verification case** per required document, each with one **verification document** awaiting upload, all `PENDING` and in the same transaction. The required documents are configured per user type; for organizations: certificate of incorporation, memorandum of association, organization PAN, GST verification. | Live (API) |
 
 ## 5. Business rules
 
@@ -75,20 +88,69 @@ First code verified ─▶ Partner account ─▶ Organization (no details yet) 
 - **Never imply verification that has not happened.** Badges such as "Verified" appear only when
   KYC is `VERIFIED`.
 
-## 6. On-call API (internal)
+## 6. Screens
+
+### 6.1 Organization setup (`/onboarding`)
+
+A focused page with no app navigation: logo on the left of the top bar, **Skip for now** on the
+right, so leaving is always in reach.
+
+```
+FilmXFund                                                         Skip for now
+──────────────────────────────────────────────────────────────────────────────
+✓ studio@lanternpictures.in verified          (positive badge)
+Set up your organization                      (DM Serif Display, h1)
+Tell us about the company behind your films. It takes about two minutes …
+──────────────────────────────────────────────────────────────────────────────
+About your organization        Legal name           [                      ]
+The basics about the …         Display name         [                      ]
+                               Organization type    (•) Private limited  ( ) Public limited  ( ) LLP
+                                                    ( ) Partnership      ( ) Sole proprietor ( ) Other
+──────────────────────────────────────────────────────────────────────────────
+Registration                   CIN | LLPIN (by type) [                      ]
+Registration numbers help …    GSTIN                [                      ]
+──────────────────────────────────────────────────────────────────────────────
+Contact details                Registered email  🔒 studio@lanternpictures.in (read-only)
+Where your organization …      Registered address  [                      ]
+                               Website             [ lanternpictures.in    ]
+──────────────────────────────────────────────────────────────────────────────
+ⓘ Saving these details doesn't submit them for verification …
+[ Skip for now ]                                              [ Save and continue → ]
+```
+
+| Element | Style |
+| --- | --- |
+| Page | Canvas `#111318`; content up to 960px wide (`max-w-settings`). Sections are divided by `#383D48` lines. On desktop each section has a label column (one third) and a field column (two thirds); on mobile they stack. |
+| Text | Title in DM Serif Display; section titles `type-h4` in `#F3F0E8`; descriptions and hints in `#A8ADB8` / subtle grey. |
+| Inputs | The standard fields: surface `#20232B`, border `#383D48`, gold border on focus, error colour `#B95C56` with the message under the field. Registration numbers are shown upper-case. |
+| Organization type | Radio tiles in a 2-column (mobile) / 3-column grid. Unselected: surface background, muted text. Selected: gold border, gold tint background and a gold ring dot. |
+| Registered email | Read-only, on the sunken background with a lock icon: it is the login email (ORG-013). |
+| Actions | **Save and continue** is the only gold (primary) button. **Skip for now** is a ghost button, in the footer and the top bar. On mobile the primary button stacks above Skip. |
+| Errors | Format problems show on the field. A taken CIN, LLPIN or GSTIN shows on that field. Other failures show a danger notice above the buttons. |
+
+Both buttons continue to where the partner was headed before logging in, or the dashboard.
+
+### 6.2 Dashboard reminder (ORG-016)
+
+A card at the top of the dashboard: gold-tinted building icon, "Finish setting up your
+organization", one line of explanation and a secondary **Add details** button.
+
+## 7. On-call API (internal)
 
 `PATCH /api/oncall/organization/:id` — partial update of an organization. Authenticated with a
 static token in the `X-OnCall-Token` header (configured as `oncall.token`; if unset, all on-call
 requests are refused). Every call is logged with method, path and client IP.
 
-## 7. Implementation status
+## 8. Implementation status
 
 | Area | State |
 | --- | --- |
 | Organization + PENDING KYC creation | Live. Done in the partner login transaction (`PartnerAccountService`), so a partner never exists without both. |
-| Organization details | All nullable; filled in later through KYC (not built) or by operations through the on-call API. |
-| Organization email | Not stored on the organization; API responses show the partner's verified email (ORG-013). The on-call API can't change it. |
-| Database | `partner_users`, `organizations` and `kyc` are migrated. Each organization and each investor has at most one KYC record. |
+| Organization details | All nullable. The partner fills them in through organization setup (`GET`/`PATCH /api/partner/organization`, ORG-015) or operations through the on-call API. |
+| Organization setup UI | Live in `frontend/partner_portal` (`/onboarding`, dashboard reminder). New partners land there after their first verified code. |
+| Organization email | Stored on the organization (`organizations.email`, unique), copied from the partner's login email in the signup transaction (ORG-013). The on-call API can't change it. Organizations created before this change have no email until backfilled. |
+| Database | `partner_users`, `organizations`, `kyc`, `verification_cases` and `verification_documents` are migrated. Each organization and each investor has at most one KYC record; each case has exactly one document. |
+| Required documents | Configured per user type in `kyc.documents` (backend `config/*.yml`); checked against the known document types at startup. Changing the list affects new KYC records only. |
 | KYC submission and review (ORG-007–009) | Not started. |
-| Organization identifiers | CIN, LLPIN and GSTIN are optional and unique when present. Which ones each organization type needs is still [OQ-002](../open-questions.md). |
+| Organization identifiers | CIN, LLPIN and GSTIN are optional, format-checked and unique when present. The form asks for the one that fits the type (ORG-017); the API does not yet enforce which type needs which, pending [OQ-002](../open-questions.md). |
 | On-call update | Live. |
