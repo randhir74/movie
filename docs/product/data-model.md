@@ -58,21 +58,28 @@ PENDING ──submit──▶ SUBMITTED ──▶ VERIFIED
 | --- | --- | --- |
 | `PENDING` | Record created; the partner has not submitted verification details yet. Initial state. | System, when the organization is created |
 | `SUBMITTED` | The partner has submitted details/documents; awaiting review. | Partner action |
-| `REQUIRES_ACTION` | Review found something missing or wrong; the partner must update and resubmit. | Operations |
-| `VERIFIED` | Verification passed. | Operations |
+| `REQUIRES_ACTION` | Review found something missing or wrong; the partner must update and resubmit. | Computed: any case `REJECTED` or `REQUIRES_ACTION` (ORG-018) |
+| `VERIFIED` | Verification passed. | Computed: every case `VERIFIED` (ORG-018) |
 | `REJECTED` | Verification failed. `rejected_reason` explains why. | Operations |
 
-### 2.3 Organization status
+### 2.3 Verification case and document status
+
+`PENDING` (created, awaiting review) → `VERIFIED` · `REJECTED` · `REQUIRES_ACTION`, each with
+who decided and, unless `VERIFIED`, a reason. Operations (later, a verification provider) decide on
+a **document**; its case always takes the same status, and the KYC status is recomputed from its
+cases (ORG-018, [ADR 0006](decisions/0006-document-review-rolls-up-to-kyc.md)).
+
+### 2.4 Organization status
 
 `DRAFT` · `PENDING` · `ACTIVE` · `INACTIVE` · `SUSPENDED`. Transition rules are not yet defined —
 see [OQ-005](open-questions.md).
 
-### 2.4 Film proposal status (planned)
+### 2.5 Film proposal status (planned)
 
 `Draft → Submitted → Under review → (Changes requested) → Approved → Fundraising → Funded | Closed`,
 with `Rejected` as a terminal state. Defined in [Film proposals](features/film-proposals.md).
 
-### 2.5 Contacts
+### 2.6 Contacts
 
 A phone number or email is stored on a user only after it is verified with a one-time code
 ([ADR 0004](decisions/0004-verified-contacts-and-primary-identifier-per-portal.md)). Each is unique

@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	apperrors "backend/internal/common-pkg/errors"
 	"backend/internal/user/models"
 )
 
@@ -43,4 +44,13 @@ func (r *VerificationCasesRepository) ListByKYCID(ctx context.Context, kycID uui
 		return nil, fmt.Errorf("failed to list verification cases: %w", err)
 	}
 	return verificationCases, nil
+}
+
+// GetByID returns the case or ErrVerificationCaseNotFound.
+func (r *VerificationCasesRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.VerificationCases, error) {
+	var verificationCase models.VerificationCases
+	if err := firstOrError(r.db.WithContext(ctx), &verificationCase, apperrors.ErrVerificationCaseNotFound, "id = ?", id); err != nil {
+		return nil, err
+	}
+	return &verificationCase, nil
 }

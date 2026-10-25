@@ -111,16 +111,19 @@ func main() {
 		config.Investor: service.NewInvestorAccount(investorRepo),
 		config.Partner:  service.NewPartnerAccount(partnerRepo, organizationRepo, kycHandler),
 	}
-	authService := service.NewAuthService(service.NewGormTransactionRunner(db), otpService, sessionService, portals)
+	transactions := service.NewGormTransactionRunner(db)
+	authService := service.NewAuthService(transactions, otpService, sessionService, portals)
 	contactService := service.NewContactService(otpService, portals, sessionService)
 	investorService := service.NewInvestorService(investorRepo, sessionService)
 	organizationService := service.NewOrganizationService(organizationRepo)
+	kycReviewService := service.NewKYCReviewService(transactions, kycHandler, organizationRepo, sessionService)
 
 	// Controllers
 	authControl := controller.NewAuthController(authService, cfg.Auth)
 	investorController := controller.NewInvestorController(investorService)
 	contactController := controller.NewContactController(contactService, cfg.Auth)
 	organizationController := controller.NewOrganizationController(organizationService)
+	kycController := controller.NewKYCController(kycReviewService)
 
 	// Auth middleware (one per portal; each reads its own cookie)
 	requireInvestor := middleware.RequireSession(config.Investor, config.InvestorSessionCookie, sessionService)
@@ -172,6 +175,8 @@ func main() {
 		oncall := api.Group("/oncall", requireOnCall)
 		{
 			oncall.PATCH("/organization/:id", organizationController.UpdateOrganization)
+			// One decision per document; it rolls up to the case and the KYC.
+			oncall.PATCH("/verification-documents/:id", kycController.ReviewDocument)
 		}
 	}
 

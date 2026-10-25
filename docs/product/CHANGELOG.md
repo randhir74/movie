@@ -3,6 +3,15 @@
 Changes to the product documentation, newest first. Use the requirement IDs and decision numbers
 so each entry can be traced.
 
+## 2026-10-26 — Document review rolls up to the KYC
+
+- ADR 0006: a decision on a verification document sets its case to the same status and recomputes
+  the KYC from all its cases, in one transaction, whatever the source (operations now, a provider
+  such as Decentro later). `APPROVED` renamed `VERIFIED` for documents and cases.
+- ORG-018 added (Live, on-call API `PATCH /api/oncall/verification-documents/:id`). ORG-009 partly
+  live. Data model gains the verification case and document lifecycle; KYC `VERIFIED` and
+  `REQUIRES_ACTION` are now computed. OQ-010 opened (whole-KYC rejection).
+
 ## 2026-10-25 — Organization setup after first login
 
 - ORG-015 (Live): new partners are offered a skippable organization setup screen after their first

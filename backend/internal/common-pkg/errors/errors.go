@@ -23,7 +23,9 @@ var (
 	ErrDuplicateValue       = errors.New("value already used by another organization")
 
 	// KYC errors
-	ErrKYCNotFound = errors.New("kyc not found")
+	ErrKYCNotFound                  = errors.New("kyc not found")
+	ErrVerificationCaseNotFound     = errors.New("verification case not found")
+	ErrVerificationDocumentNotFound = errors.New("verification document not found")
 
 	// Session errors
 	ErrUnauthenticated = errors.New("not authenticated")

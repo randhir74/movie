@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	"backend/internal/user/handler"
 	"backend/internal/user/models"
 )
 
@@ -84,4 +85,15 @@ type organizationStore interface {
 	GetByID(ctx context.Context, id string) (*models.Organization, error)
 	GetByPartnerUserID(ctx context.Context, partnerUserID uuid.UUID) (*models.Organization, error)
 	UpdateOrganization(ctx context.Context, organization *models.Organization) error
+}
+
+// organizationFinder loads one organization (implemented by OrganizationRepository).
+type organizationFinder interface {
+	GetByID(ctx context.Context, id string) (*models.Organization, error)
+}
+
+// documentReviewer applies a verification decision to a document, its case and
+// its KYC. One is built per transaction (implemented by handler.KYCHandler).
+type documentReviewer interface {
+	ApplyDocumentDecision(ctx context.Context, documentID uuid.UUID, decision models.VerificationDecision) (*handler.DocumentReview, error)
 }

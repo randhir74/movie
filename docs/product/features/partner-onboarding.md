@@ -66,7 +66,7 @@ First code verified ─▶ Partner account ─▶ Organization (no details yet) 
 | ORG-006 | Operations can correct an organization's details through the on-call API (partial update; required fields cannot be blanked). | Live |
 | ORG-007 | The partner portal shows the organization's KYC status everywhere it matters, with the next step for the partner. | Planned |
 | ORG-008 | Partners submit verification details/documents, moving KYC from `PENDING` (or `REQUIRES_ACTION`) to `SUBMITTED`. | Planned |
-| ORG-009 | Operations move KYC to `VERIFIED`, `REQUIRES_ACTION` or `REJECTED`; `REJECTED` and `REQUIRES_ACTION` always include a reason shown to the partner. | Planned |
+| ORG-009 | Operations move KYC to `VERIFIED`, `REQUIRES_ACTION` or `REJECTED`; `REJECTED` and `REQUIRES_ACTION` always include a reason shown to the partner. | Partly live: through document decisions (ORG-018); a whole-KYC rejection is open ([OQ-010](../open-questions.md)) |
 | ORG-010 | Missing organization details or a KYC that is not `VERIFIED` never block the partner from logging in or using the portal. Requirements for fundraising are defined with that feature. | Planned |
 | ORG-011 | Investor KYC (verification type `INDIVIDUAL`) uses the same KYC record and statuses. | Planned (later release) |
 | ORG-012 | Organization details (ORG-003) are reviewed and submitted with the KYC documents (ORG-008). They are never required at signup; the partner may enter them earlier (ORG-015). | Planned |
@@ -74,6 +74,7 @@ First code verified ─▶ Partner account ─▶ Organization (no details yet) 
 | ORG-015 | After their **first** login, a partner is offered **organization setup**: legal name, display name, type, the registration number for that type, GSTIN, registered address and website. Every field is optional, and **Skip for now** leaves without saving. Saving sends only what changed and does not change the KYC status. The same screen is reachable later from the dashboard. | Live |
 | ORG-016 | Until an organization has a legal name and type, the partner dashboard shows a reminder card linking to organization setup. It never blocks anything (ORG-010). | Live |
 | ORG-017 | The registration number asked for depends on the organization type: **CIN** for private and public limited companies, **LLPIN** for LLPs, none for partnerships, sole proprietors and others. **GSTIN** is optional for every type. Formats are checked in the app and the API: CIN `U12345MH2020PTC123456`, LLPIN `AAB-1234`, GSTIN `27ABCDE1234F1Z5`. A value already used by another organization is refused on that field. | Live (proposed answer to [OQ-002](../open-questions.md)) |
+| ORG-018 | Operations review **one document at a time**: `VERIFIED`, `REJECTED` or `REQUIRES_ACTION`, with who decided and a reason unless verified. The document's case takes the same status. The KYC is then recomputed from all its cases: any case `REJECTED` or `REQUIRES_ACTION` → KYC `REQUIRES_ACTION`; every case `VERIFIED` → KYC `VERIFIED`; otherwise it stays in progress (a KYC that was `VERIFIED` or `REQUIRES_ACTION` returns to `PENDING`). A `REJECTED` KYC is never changed by a document decision. All in one transaction. Decisions from a verification provider (for example Decentro) will use the same path ([ADR 0006](../decisions/0006-document-review-rolls-up-to-kyc.md)). | Live (on-call API) |
 | ORG-014 | Creating a KYC record also creates one **verification case** per required document, each with one **verification document** awaiting upload, all `PENDING` and in the same transaction. The required documents are configured per user type; for organizations: certificate of incorporation, memorandum of association, organization PAN, GST verification. | Live (API) |
 
 ## 5. Business rules
@@ -141,6 +142,18 @@ organization", one line of explanation and a secondary **Add details** button.
 static token in the `X-OnCall-Token` header (configured as `oncall.token`; if unset, all on-call
 requests are refused). Every call is logged with method, path and client IP.
 
+`PATCH /api/oncall/verification-documents/:id` — record a decision on one verification document
+(ORG-018). Same token. Body:
+
+```json
+{ "status": "REJECTED", "rejected_reason": "PAN copy is blurred", "verified_by": "ops@filmxfund.in" }
+```
+
+`status` is `VERIFIED`, `REJECTED` or `REQUIRES_ACTION`; `rejected_reason` is required unless
+`VERIFIED`. The response holds the `document`, its `verification_case` and the `kyc`, as they are
+after the decision. Errors: 422 for an invalid decision or id, 404 for an unknown document. The
+partner's signed-in sessions get the new KYC status straight away.
+
 ## 8. Implementation status
 
 | Area | State |
@@ -151,6 +164,7 @@ requests are refused). Every call is logged with method, path and client IP.
 | Organization email | Stored on the organization (`organizations.email`, unique), copied from the partner's login email in the signup transaction (ORG-013). The on-call API can't change it. Organizations created before this change have no email until backfilled. |
 | Database | `partner_users`, `organizations`, `kyc`, `verification_cases` and `verification_documents` are migrated. Each organization and each investor has at most one KYC record; each case has exactly one document. |
 | Required documents | Configured per user type in `kyc.documents` (backend `config/*.yml`); checked against the known document types at startup. Changing the list affects new KYC records only. |
-| KYC submission and review (ORG-007–009) | Not started. |
+| KYC review (ORG-018) | Live through the on-call API. Decisions are applied by `KYCHandler.ApplyDocumentDecision`, whatever their source, with the KYC row locked. Verifying a document doesn't yet require an uploaded file, since uploads don't exist yet. |
+| KYC submission (ORG-007, 008) | Not started. |
 | Organization identifiers | CIN, LLPIN and GSTIN are optional, format-checked and unique when present. The form asks for the one that fits the type (ORG-017); the API does not yet enforce which type needs which, pending [OQ-002](../open-questions.md). |
 | On-call update | Live. |

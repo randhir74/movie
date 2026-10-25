@@ -78,6 +78,65 @@ func (h *KYCHandler) FindByOrganizationID(ctx context.Context, organizationID uu
 	return h.kycRepo.FindByOrganizationID(ctx, organizationID)
 }
 
+// DocumentReview is a verification document after a decision was applied,
+// with its case and KYC record as they are now.
+type DocumentReview struct {
+	Document         *models.VerificationDocuments
+	VerificationCase *models.VerificationCases
+	KYC              *models.KYC
+}
+
+// ApplyDocumentDecision records decision on the document and rolls the result
+// up: the document's case takes the same status (one document per case), and
+// the KYC status is recomputed from all of its cases (kycStatusFor). It doesn't
+// care who made the decision, so an operator and a provider such as Decentro
+// go through the same path. Run it in a transaction (WithTx): it locks the KYC
+// row, so decisions on documents of the same KYC apply one at a time.
+func (h *KYCHandler) ApplyDocumentDecision(ctx context.Context, documentID uuid.UUID, decision models.VerificationDecision) (*DocumentReview, error) {
+	decision, err := normalizeDecision(decision)
+	if err != nil {
+		return nil, err
+	}
+	document, err := h.verificationDocumentsRepo.GetByID(ctx, documentID)
+	if err != nil {
+		return nil, err
+	}
+	verificationCase, err := h.verificationCasesRepo.GetByID(ctx, document.VerificationCaseID)
+	if err != nil {
+		return nil, err
+	}
+	// Lock before reading the other cases, so a concurrent decision on a sibling
+	// document can't leave the KYC short of VERIFIED.
+	kyc, err := h.kycRepo.GetByIDForUpdate(ctx, verificationCase.KYCID)
+	if err != nil {
+		return nil, err
+	}
+
+	applyDecision(&document.Status, &document.RejectedReason, &document.VerifiedBy, decision)
+	if err := h.verificationDocumentsRepo.Update(ctx, document); err != nil {
+		return nil, err
+	}
+	applyDecision(&verificationCase.Status, &verificationCase.RejectedReason, &verificationCase.VerifiedBy, decision)
+	if err := h.verificationCasesRepo.Update(ctx, verificationCase); err != nil {
+		return nil, err
+	}
+
+	verificationCases, err := h.verificationCasesRepo.ListByKYCID(ctx, kyc.ID)
+	if err != nil {
+		return nil, err
+	}
+	if status := kycStatusFor(kyc.Status, verificationCases); status != kyc.Status {
+		kyc.Status = status
+		if status == models.KYCStatusVerified {
+			kyc.RejectedReason = nil
+		}
+		if err := h.kycRepo.Update(ctx, kyc); err != nil {
+			return nil, err
+		}
+	}
+	return &DocumentReview{Document: document, VerificationCase: verificationCase, KYC: kyc}, nil
+}
+
 func newPendingCase(kycID uuid.UUID, documentType models.DocumentType) *models.VerificationCases {
 	return &models.VerificationCases{
 		ID:               uuid.New(),
