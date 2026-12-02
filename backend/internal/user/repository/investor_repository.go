@@ -25,7 +25,7 @@ func (r *InvestorRepository) WithTx(tx *gorm.DB) *InvestorRepository {
 }
 
 // FindOrCreateByPhone returns the investor with this phone number, creating an
-// empty one (kyc_status=not_started, status=active) that holds the number if
+// empty one (status=active) that holds the number if
 // needed. isNew reports whether it was created. Safe when two logins for the
 // same phone run at once.
 func (r *InvestorRepository) FindOrCreateByPhone(ctx context.Context, phoneNumber string) (investor *models.InvestorUser, isNew bool, err error) {
@@ -57,9 +57,8 @@ func (r *InvestorRepository) findOrCreate(ctx context.Context, investor *models.
 
 func newInvestor() *models.InvestorUser {
 	return &models.InvestorUser{
-		ID:        uuid.New(),
-		KYCStatus: config.KYCStatusNotStarted,
-		Status:    config.StatusActive,
+		ID:     uuid.New(),
+		Status: config.StatusActive,
 	}
 }
 

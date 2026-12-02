@@ -52,10 +52,10 @@ export const authContent = {
 
   emailStep: {
     description: (codeLength: number) =>
-      `Enter your organization’s email to continue. We’ll email you a ${codeLength}${NON_BREAKING_HYPHEN}digit code to confirm it’s you.`,
-    emailLabel: "Work email",
-    emailPlaceholder: "you@yourstudio.com",
-    emailHint: "Use your organization’s email address. We verify partners by their email domain.",
+      `Enter your email to continue. We’ll email you a ${codeLength}${NON_BREAKING_HYPHEN}digit code to confirm it’s you.`,
+    emailLabel: "Email",
+    emailPlaceholder: "you@example.com",
+    emailHint: "We’ll only use it to sign you in and send account notices.",
     submit: "Continue",
     submitting: "Sending code…",
   },

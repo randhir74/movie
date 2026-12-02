@@ -2,6 +2,6 @@ import { PagePlaceholder } from "@filmxfund/shared/components/layout/page-placeh
 
 export default function InvestorDashboardPage() {
   return (
-    <PagePlaceholder title="Investor dashboard" note="Portfolio, activity and pending actions." />
+    <PagePlaceholder title="Investor dashboard" note="Your feed will appear here." />
   );
 }

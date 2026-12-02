@@ -29,12 +29,6 @@ export class ApiError extends Error {
     return typeof value === "number" ? value : undefined;
   }
 
-  /** Reads a string field from the error response body, if present. */
-  stringField(fieldName: string): string | undefined {
-    const value = this.bodyField(fieldName);
-    return typeof value === "string" ? value : undefined;
-  }
-
   private bodyField(fieldName: string): unknown {
     if (!this.body || typeof this.body !== "object" || !(fieldName in this.body)) return undefined;
     return (this.body as Record<string, unknown>)[fieldName];

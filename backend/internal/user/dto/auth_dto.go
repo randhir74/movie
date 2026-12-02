@@ -8,9 +8,8 @@ import (
 
 // --- Requests ---
 
-// Send phone_number or email; if both are sent, phone_number is used (the partner
-// portal logs in by email only and ignores phone_number). Used both
-// to log in and, signed in, to add a contact (/{portal}/contacts/otp/*).
+// Send phone_number or email; if both are sent, phone_number is used. Used both
+// to log in and, signed in, to add a contact (/investor/contacts/otp/*).
 type SendOTPRequest struct {
 	PhoneNumber string `json:"phone_number"`
 	Email       string `json:"email"`
@@ -41,7 +40,6 @@ type MeResponse struct {
 	Email       string    `json:"email"`
 	FirstName   string    `json:"first_name"`
 	LastName    string    `json:"last_name"`
-	KYCStatus   string    `json:"kyc_status"`
 	Status      string    `json:"status"`
 	CreatedAt   time.Time `json:"created_at"`
 }
@@ -53,7 +51,6 @@ func ToMeResponse(sess *models.UserSession) MeResponse {
 		Email:       sess.Email,
 		FirstName:   sess.FirstName,
 		LastName:    sess.LastName,
-		KYCStatus:   sess.KYCStatus,
 		Status:      sess.Status,
 		CreatedAt:   sess.CreatedAt,
 	}

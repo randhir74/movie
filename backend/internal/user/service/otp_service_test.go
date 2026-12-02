@@ -13,19 +13,19 @@ import (
 func TestOTPIsOnlyValidForItsPurpose(t *testing.T) {
 	ctx := context.Background()
 	svc, _ := newOTPService(t)
-	contact := models.LoginIdentifier{Type: config.Email, Value: "partner@example.com"}
+	contact := models.LoginIdentifier{Type: config.Email, Value: "user@example.com"}
 
-	if err := svc.Send(ctx, config.Partner, config.OTPPurposeLogin, contact); err != nil {
+	if err := svc.Send(ctx, config.Investor, config.OTPPurposeLogin, contact); err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.Verify(ctx, config.Partner, config.OTPPurposeAddContact, contact, config.DefaultOTP); !errors.Is(err, apperrors.ErrOTPExpired) {
+	if err := svc.Verify(ctx, config.Investor, config.OTPPurposeAddContact, contact, config.DefaultOTP); !errors.Is(err, apperrors.ErrOTPExpired) {
 		t.Errorf("login code used to add a contact: err = %v, want ErrOTPExpired", err)
 	}
 	// The add-contact purpose has its own cooldown, so sending is not blocked.
-	if err := svc.Send(ctx, config.Partner, config.OTPPurposeAddContact, contact); err != nil {
+	if err := svc.Send(ctx, config.Investor, config.OTPPurposeAddContact, contact); err != nil {
 		t.Errorf("add-contact send blocked by login cooldown: %v", err)
 	}
-	if err := svc.Verify(ctx, config.Partner, config.OTPPurposeLogin, contact, config.DefaultOTP); err != nil {
+	if err := svc.Verify(ctx, config.Investor, config.OTPPurposeLogin, contact, config.DefaultOTP); err != nil {
 		t.Errorf("login code should still be valid for login: %v", err)
 	}
 }

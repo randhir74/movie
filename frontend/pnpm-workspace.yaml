@@ -1,10 +1,9 @@
 packages:
   - investor_portal
-  - partner_portal
   - shared
 
 # One version of each dependency for the whole frontend. Packages refer to these
-# with "catalog:" so the two portal apps can never drift apart.
+# with "catalog:" so the apps can never drift apart.
 catalog:
   "@hookform/resolvers": ^6.0.0
   "@tailwindcss/turbopack": ^4

@@ -8,6 +8,5 @@ export const siteConfig = {
   legalLinks: {
     terms: { label: "Terms of use", href: routes.legal.terms },
     privacy: { label: "Privacy policy", href: routes.legal.privacy },
-    riskDisclosure: { label: "Risk disclosure", href: routes.legal.riskDisclosure },
   },
 } as const;

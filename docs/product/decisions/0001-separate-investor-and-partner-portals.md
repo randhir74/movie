@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Accepted |
+| **Status** | Superseded by [0008](0008-one-app-and-admin-panel.md) |
 | **Date** | 2026-10-23 |
 | **Deciders** | Product team |
 

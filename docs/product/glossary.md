@@ -1,28 +1,47 @@
 # Glossary
 
-**Status:** Current · **Last reviewed:** 2026-10-23
+**Status:** Current · **Last reviewed:** 2026-12-02
 
 Use these terms consistently in the UI, API, code and documentation. If two words could mean the
 same thing, the one listed here wins.
 
 | Term | Definition | In code / data |
 | --- | --- | --- |
-| **Portal** | One of the two separate FilmXFund products — the Investor portal or the Partner portal. Each has its own web app, users, login and session. | `user_type`: `investor` \| `partner` |
-| **Investor** (investor user) | A person who uses the Investor portal to discover and invest in film proposals. | `investor_users` |
-| **Partner** (partner user) | A person who uses the Partner portal to propose films. In the UI we may call them a *filmmaker*. | `partner_users` |
-| **Organization** | The legal entity (production company, LLP, individual proprietor…) a partner proposes films on behalf of. One partner user owns one organization. | `organizations` |
-| **Organization type** | The legal form of an organization: Individual, Private Limited, LLP, Partnership, Public Limited, Others. | `org_type` |
-| **KYC** | *Know Your Customer* — FilmXFund's verification of who a user or organization is. A KYC record tracks the verification status. | `kyc` |
-| **Verification type** | Whether a KYC record verifies an individual or an organization. | `INDIVIDUAL` \| `ORGANIZATION` |
-| **Film proposal** | A film project a partner submits for funding: synopsis, team, budget, funding target, use of funds and documents. Called a *project* once it is approved. | Planned |
-| **Review** | FilmXFund's assessment of an organization (KYC) or a proposal before it can progress. | — |
-| **Fundraising** | The period in which an approved proposal accepts investments. | Planned |
-| **Funding target** | The amount, in INR, a proposal aims to raise. | Planned |
-| **Investment** | Money an investor commits to a fundraising proposal. | Planned |
+| **User** | Anyone with a Filmera account. Every user is a viewer; some are also creators. One person has one account ([ADR 0008](decisions/0008-one-app-and-admin-panel.md)). | Not built yet |
+| **Viewer** | A user acting as an audience member: watching, following, liking, commenting, saving, sharing. | — |
+| **Creator** | A user whose **creator application** has been approved, giving them **creator privileges**: they can publish videos and have a creator profile. | — |
+| **Creator application** | A user's request for creator privileges: category, bio, links and work samples, reviewed by the platform team. Statuses in the [data model](data-model.md). | — |
+| **Creator category** | The creator's main craft, for example actor, director, cinematographer, screenwriter. The launch list is open (OQ-012). | — |
+| **Creator approval** | The platform has accepted a creator application. It is **not** identity verification. | — |
+| **Identity verification** | A check that a person is who they say they are. Separate from creator approval; not designed yet (OQ-016). | — |
+| **Video** | A piece of content published by a creator. Has a duration band, a content type and a visibility, which are independent. | — |
+| **Duration band** | How long a video is: Shorts (20–30 s), Medium (5–15 min), Long (20–30 min), Extended (45+ min). Not a content type. | — |
+| **Content type** | What a video is: acting reel, short film, behind-the-scenes, interview, audition, review, tutorial, making-of, vlog, film project. | — |
+| **Visibility** | Who can see a video. V1 values in [Videos](features/videos.md). Separate from the paid access levels of later phases. | — |
+| **Publish / Unpublish** | Make a processed video visible according to its visibility / hide it again without deleting it. | — |
+| **Feed** | The list of videos on the home screen: recent, popular and followed creators' videos. | — |
+| **Report** | A user flagging a video (or comment) as inappropriate, for the platform team to review. | — |
+| **Platform team** | Filmera staff who use the admin panel to review applications and reports and enforce policies. | — |
+| **Admin panel** | The internal app the platform team uses. Not available to regular users. | — |
 | **OTP** | One-time password: a 6-digit code sent to the user's phone or email to log in or to verify a contact. | `otp:*` keys in Redis |
-| **Contact** | A user's mobile number or email. Stored only once verified with an OTP; unique within a portal. | `phone_number`, `email` |
-| **Primary identifier** | The contact a portal's login screen asks for first: email on the Partner portal, mobile number on the Investor portal. The other is always accepted. | — |
-| **Account status** | Whether a user may log in (`active`, `suspended`, `deleted`). Set only by the system or operations; unrelated to KYC. | `status` |
-| **Session** | A logged-in state for one portal, held in an HttpOnly cookie. A person can be logged in to both portals at once. | `inv_session_id`, `ptr_session_id` |
-| **On-call API** | Internal endpoints used by FilmXFund staff to correct data, protected by a static token. | `/api/oncall/*` |
-| **Projection** | A filmmaker's estimate of future figures. Always labelled as such; never shown as a result. | — |
+| **Contact** | A user's mobile number or email. Stored only once verified with an OTP. | `phone_number`, `email` |
+| **Account status** | Whether a user may log in (`active`, `suspended`, `deleted`). Set only by the system or the platform team. | `status` |
+| **Session** | A logged-in state, held in an HttpOnly cookie. | `inv_session_id` (name to change with OQ-014) |
+| **Creator membership** | *Later (Phase 3):* a subscription to one creator, with benefits the creator defines. | — |
+| **Platform membership** | *Later (Phase 4):* a subscription to Filmera as a whole, with benefits the platform curates. | — |
+| **Reward campaign** | *Later (Phase 6):* a campaign where supporters back a film in exchange for defined, non-financial rewards. Never equity, profit share or repayment. | — |
+
+## Deprecated terms (FilmXFund)
+
+Kept so older tickets and decisions can be read; the code for them was removed on 2026-12-02. Do not use them for new work
+([ADR 0007](decisions/0007-pivot-to-film-social-video-platform.md)).
+
+| Term | Was | In code / data |
+| --- | --- | --- |
+| **Portal** | One of two separate products, Investor or Partner, each with its own app and accounts. Replaced by one app ([ADR 0008](decisions/0008-one-app-and-admin-panel.md)). | `user_type`: `investor` \| `partner` |
+| **Investor** | A person investing in film proposals. | `investor_users` still holds every account until it is renamed (OQ-014) |
+| **Partner** | A filmmaker proposing films for funding. | Removed |
+| **Organization** | The legal entity a partner acted for. | Removed |
+| **KYC**, **verification case**, **verification document** | Verification of a partner's organization. | Removed |
+| **Film proposal**, **fundraising**, **funding target**, **investment**, **projection** | The film-financing model. | Never built |
+| **On-call API** | Token-protected staff endpoints. To be replaced by the admin panel. | Removed |

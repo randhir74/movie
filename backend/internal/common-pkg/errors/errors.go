@@ -12,20 +12,10 @@ var (
 	// Profile errors
 	ErrProfileExists    = errors.New("user details are already set")
 	ErrInvestorNotFound = errors.New("investor not found")
-	ErrPartnerNotFound  = errors.New("partner not found")
 
 	// Contact errors
 	ErrContactInUse      = errors.New("email or phone number already in use")
 	ErrContactAlreadySet = errors.New("this account already has a verified contact of this type")
-
-	// Organization errors
-	ErrOrganizationNotFound = errors.New("organization not found")
-	ErrDuplicateValue       = errors.New("value already used by another organization")
-
-	// KYC errors
-	ErrKYCNotFound                  = errors.New("kyc not found")
-	ErrVerificationCaseNotFound     = errors.New("verification case not found")
-	ErrVerificationDocumentNotFound = errors.New("verification document not found")
 
 	// Session errors
 	ErrUnauthenticated = errors.New("not authenticated")
@@ -67,13 +57,3 @@ func (e *ContactInUseError) Error() string {
 	return "This " + e.ContactLabel + " is linked to another account. Log in with it instead."
 }
 func (e *ContactInUseError) Unwrap() error { return ErrContactInUse }
-
-// DuplicateValueError means a unique organization field (cin, llpin, gstin,
-// email) already holds this value on another organization. It matches
-// ErrDuplicateValue with errors.Is and names the API field.
-type DuplicateValueError struct {
-	Field string
-}
-
-func (e *DuplicateValueError) Error() string { return ErrDuplicateValue.Error() + ": " + e.Field }
-func (e *DuplicateValueError) Unwrap() error { return ErrDuplicateValue }

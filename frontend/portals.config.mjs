@@ -12,7 +12,6 @@
  */
 const portals = {
   investor_portal: { port: 3000 },
-  partner_portal: { port: 3001 },
 };
 
 export default portals;

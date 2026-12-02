@@ -13,7 +13,6 @@ import (
 	pgclient "backend/internal/common-pkg/postgres"
 	rdclient "backend/internal/common-pkg/redis"
 	"backend/internal/user/controller"
-	"backend/internal/user/handler"
 	"backend/internal/user/middleware"
 	"backend/internal/user/models"
 	postgres_client "backend/internal/user/pkg/postgres_client/primary"
@@ -74,7 +73,7 @@ func main() {
 
 	db := pg.DB()
 
-	if err := db.AutoMigrate(&models.PartnerUser{}, &models.InvestorUser{}, &models.Organization{}, &models.KYC{}, &models.VerificationCases{}, &models.VerificationDocuments{}); err != nil {
+	if err := db.AutoMigrate(&models.InvestorUser{}); err != nil {
 		log.Fatalf("migration error: %v", err)
 	}
 
@@ -92,43 +91,24 @@ func main() {
 
 	// Repositories
 	investorRepo := repository.NewInvestorRepository(db)
-	partnerRepo := repository.NewPartnerRepository(db)
-	organizationRepo := repository.NewOrganizationRepository(db)
-	kycRepo := repository.NewKYCRepository(db)
-	verificationCasesRepo := repository.NewVerificationCasesRepository(db)
-	verificationDocumentsRepo := repository.NewVerificationDocumentsRepository(db)
-
-	// Handlers
-	kycHandler, err := handler.NewKYCHandler(kycRepo, verificationCasesRepo, verificationDocumentsRepo, cfg.KYC)
-	if err != nil {
-		log.Fatalf("kyc config error: %v", err)
-	}
 
 	// Services
 	sessionService := service.NewSessionService(rc, cfg.Auth.SessionTTL())
 	otpService := service.NewOTPService(rc, cfg.Auth)
 	portals := map[string]service.PortalAccount{
 		config.Investor: service.NewInvestorAccount(investorRepo),
-		config.Partner:  service.NewPartnerAccount(partnerRepo, organizationRepo, kycHandler),
 	}
-	transactions := service.NewGormTransactionRunner(db)
-	authService := service.NewAuthService(transactions, otpService, sessionService, portals)
+	authService := service.NewAuthService(service.NewGormTransactionRunner(db), otpService, sessionService, portals)
 	contactService := service.NewContactService(otpService, portals, sessionService)
 	investorService := service.NewInvestorService(investorRepo, sessionService)
-	organizationService := service.NewOrganizationService(organizationRepo)
-	kycReviewService := service.NewKYCReviewService(transactions, kycHandler, organizationRepo, sessionService)
 
 	// Controllers
 	authControl := controller.NewAuthController(authService, cfg.Auth)
 	investorController := controller.NewInvestorController(investorService)
 	contactController := controller.NewContactController(contactService, cfg.Auth)
-	organizationController := controller.NewOrganizationController(organizationService)
-	kycController := controller.NewKYCController(kycReviewService)
 
-	// Auth middleware (one per portal; each reads its own cookie)
+	// Auth middleware
 	requireInvestor := middleware.RequireSession(config.Investor, config.InvestorSessionCookie, sessionService)
-	requirePartner := middleware.RequireSession(config.Partner, config.PartnerSessionCookie, sessionService)
-	requireOnCall := middleware.RequireOnCallToken(cfg.OnCall.Token)
 
 	// Router
 	r := gin.Default()
@@ -150,34 +130,6 @@ func main() {
 			contacts.POST("/otp/verify", contactController.VerifyOTPCode)
 		}
 
-		partner := api.Group("/partner")
-		{
-			auth := partner.Group("/auth")
-			auth.POST("/otp/send", authControl.SendPartnerOTP)
-			auth.POST("/otp/verify", authControl.VerifyPartnerOTP)
-			auth.POST("/logout", requirePartner, authControl.PartnerLogout)
-
-			// No signup details step: the first login creates the account,
-			// organization and PENDING KYC record.
-			partner.GET("/me", requirePartner, authControl.GetMe)
-
-			// The partner's own organization: details are optional and can be
-			// filled in on first login or later (ORG-015).
-			partner.GET("/organization", requirePartner, organizationController.GetPartnerOrganization)
-			partner.PATCH("/organization", requirePartner, organizationController.UpdatePartnerOrganization)
-
-			contacts := partner.Group("/contacts", requirePartner)
-			contacts.POST("/otp/send", contactController.SendOTPCode)
-			contacts.POST("/otp/verify", contactController.VerifyOTPCode)
-		}
-
-		// On-call support APIs: static token in the X-OnCall-Token header (oncall.token)
-		oncall := api.Group("/oncall", requireOnCall)
-		{
-			oncall.PATCH("/organization/:id", organizationController.UpdateOrganization)
-			// One decision per document; it rolls up to the case and the KYC.
-			oncall.PATCH("/verification-documents/:id", kycController.ReviewDocument)
-		}
 	}
 
 	log.Printf("starting server on :%s (env: %s)", cfg.Server.Port, cfg.Server.Env)

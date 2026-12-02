@@ -1,12 +1,13 @@
 # FilmXFund — Web
 
-The FilmXFund frontend: **two separate Next.js apps**, one per portal, plus a package they share.
-Both talk to the Go API in `../backend`. See [ADR 0001](../docs/product/decisions/0001-separate-investor-and-partner-portals.md).
+The frontend: one Next.js app (`investor_portal`, the base of the single Filmera app) plus a shared
+package. It talks to the Go API in `../backend`. The product is moving to one app for viewers and
+creators ([ADR 0008](../docs/product/decisions/0008-one-app-and-admin-panel.md)); the partner portal
+was removed, and renaming the investor app is a follow-up.
 
 | Folder             | What it is                                                                | Dev URL               |
 | ------------------ | ------------------------------------------------------------------------- | --------------------- |
-| `investor_portal/` | Investor app: login, signup, dashboard, and (for now) the public pages    | http://localhost:3000 |
-| `partner_portal/`  | Partner (filmmaker) app: login, dashboard                                 | http://localhost:3001 |
+| `investor_portal/` | The app: login, signup, dashboard, and the public pages                   | http://localhost:3000 |
 | `shared/`          | `@filmxfund/shared`: design system, styles, API client, login flow, utils | —                     |
 
 It is one pnpm workspace: one install, one lockfile, one version of each dependency (the `catalog`
@@ -32,14 +33,13 @@ in `pnpm-workspace.yaml`), and the lint/format/test tooling at this folder's roo
 ```bash
 pnpm install
 cp investor_portal/.env.example investor_portal/.env.local
-cp partner_portal/.env.example partner_portal/.env.local
-pnpm dev                     # both apps; run the Go API alongside
+pnpm dev                     # run the Go API alongside
 ```
 
 Locally the backend accepts OTP `123456` (`auth.use_default_otp` in `backend/config/local.yml`).
 
-Portals and their ports are configured once in `portals.config.mjs`. Every task below runs for
-all portals, or only the ones you name — e.g. `pnpm dev partner_portal`:
+Apps and their ports are configured once in `portals.config.mjs`. Every task below runs for all
+apps, or only the ones you name — e.g. `pnpm dev investor_portal`:
 
 | Script                 | What it does                                                 |
 | ---------------------- | ------------------------------------------------------------ |
@@ -61,7 +61,7 @@ Server Components ── serverFetch() ─────▶ Go API (forwards the r
 ```
 
 - The browser **never** calls the Go API directly. `/api/*` is rewritten in `next.config.ts`, so the
-  backend's HttpOnly session cookie (`inv_session_id` / `ptr_session_id`) is first-party and no CORS
+  backend's HttpOnly session cookie (`inv_session_id`) is first-party and no CORS
   is needed.
 - Client code: `apiFetch()` in `src/lib/api/client.ts` (wrapped by TanStack Query hooks).
 - Server code: `serverFetch()` in `src/lib/api/server.ts`.
@@ -69,16 +69,13 @@ Server Components ── serverFetch() ─────▶ Go API (forwards the r
 
 ## Auth
 
-Mobile number + OTP. One flow for login and signup, shared by both apps (`LoginFlow` in
-`shared/src/features/auth`); each app passes its portal:
+Mobile number + OTP. One flow for login and signup (`LoginFlow` in `shared/src/features/auth`);
+the app passes its portal (`investor`, the API segment):
 
 1. `POST /api/{portal}/auth/otp/send` with the phone number
 2. `POST /api/{portal}/auth/otp/verify` → sets the session cookie, returns `{ is_new_user }`
-3. Then:
-   - **Investor:** existing user → `?next=` or `/dashboard`; new number → `/signup` →
-     `POST /api/investor/user`.
-   - **Partner:** straight to `/dashboard`; the backend creates the organization and its `PENDING`
-     KYC at first login, so there is no details step.
+3. Then: existing user → `?next=` or `/dashboard`; new number → `/signup` →
+   `POST /api/investor/user`.
 
 Route protection has two layers:
 
@@ -94,7 +91,7 @@ Route protection has two layers:
 frontend/
 ├── package.json, pnpm-workspace.yaml   Workspace scripts and the dependency catalog
 ├── eslint.config.mjs, .prettierrc.json, vitest.config.mts, tsconfig.base.json
-├── shared/src/                 @filmxfund/shared — used by both apps
+├── shared/src/                 @filmxfund/shared
 │   ├── styles/                   All CSS — see "Styling" below
 │   ├── components/ui/            Design-system primitives (Button, TextField, Badge…)
 │   ├── components/layout/        AppRoot (fonts, providers), error/404/legal page bodies
@@ -104,25 +101,20 @@ frontend/
 │   ├── config/                   Routes every app has (/, /login, /dashboard, legal), site facts
 │   ├── content/                  App-wide copy (404, error page)
 │   └── providers/                Client context providers
-├── shared/next-config.mjs      The Next.js config both apps use
+├── shared/next-config.mjs      The Next.js config the apps use
 ├── investor_portal/src/
-│   ├── app/                      (marketing) /, /films, legal · (auth) /login, /signup · /dashboard
+│   ├── app/                      (marketing) /, legal · (auth) /login, /signup · /dashboard
 │   ├── features/signup/          Investor signup (name), InvestorSessionGate
 │   ├── config/portal.ts          PORTAL = "investor", investor-only routes
 │   ├── content/portal-content.ts Investor-specific copy
 │   └── proxy.ts
-└── partner_portal/src/
-    ├── app/                      (auth) /login · /dashboard · legal · / redirects to /dashboard
-    ├── config/portal.ts          PORTAL = "partner"
-    ├── content/portal-content.ts Partner-specific copy
-    └── proxy.ts
 ```
 
 Each app's own code is imported as `@/…`; shared code as `@filmxfund/shared/…` (inside `shared`
 too, never `@/`).
 
-**Where does new code go?** Used by one portal → that app's `src/features/<domain>`. Used by both →
-`shared/src`. Don't import one app from the other.
+**Where does new code go?** App features → `investor_portal/src/features/<domain>`. Generic,
+reusable code (design system, API client, auth) → `shared/src`.
 
 ## Styling
 
@@ -143,10 +135,10 @@ instead of repeating utilities in each component.
 ```tsx
 <section className="section-y">
   <div className="page-container">
-    <p className="type-overline text-gold">Now raising</p>
-    <h2 className="type-h1">Film opportunities</h2>
-    <Link href={routes.films} className="btn btn-secondary">
-      View all films
+    <p className="type-overline text-gold">New this week</p>
+    <h2 className="type-h1">Short films</h2>
+    <Link href={routes.home} className="btn btn-secondary">
+      Explore
     </Link>
   </div>
 </section>
@@ -178,11 +170,10 @@ The full rulebook is the project skill at `.claude/skills/frontend-conventions/S
 
 ## Docker
 
-One image per app, built from this folder:
+The image is built from this folder:
 
 ```bash
 docker build --build-arg APP=investor_portal --build-arg BACKEND_URL=http://api:8080 -t filmxfund-investor .
-docker build --build-arg APP=partner_portal  --build-arg BACKEND_URL=http://api:8080 -t filmxfund-partner .
 docker run -p 3000:3000 filmxfund-investor
 ```
 

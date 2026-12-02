@@ -3,6 +3,32 @@
 Changes to the product documentation, newest first. Use the requirement IDs and decision numbers
 so each entry can be traced.
 
+## 2026-12-02 — Deprecated code removed
+
+- The partner portal app, partner accounts and endpoints, organizations, KYC, verification cases
+  and documents, document review and the on-call API were removed from the code. The investor
+  `kyc_status` field and the investment copy and pages (risk disclosure, films) were removed too.
+- Implementation status updated in Authentication, System overview, Data model and Glossary.
+  OQ-014 partly resolved: renaming the remaining investor login for the single app is still open.
+
+## 2026-12-02 — Pivot to Filmera, a film and entertainment social video platform
+
+- ADR 0007: the product changes from a film-financing marketplace (FilmXFund) to Filmera (working
+  name), a social and professional video platform for film and entertainment. Supersedes ADR 0003
+  and 0006. Source: the [product blueprint](filmera_product_blueprint.md).
+- ADR 0008: one app for viewers and creators plus an internal admin panel. Supersedes ADR 0001;
+  the per-portal parts of ADR 0004 and all of ADR 0005 are superseded.
+- Overview, glossary, system overview and data model rewritten for Filmera. Roadmap phases 0–7 and
+  V1 scope added (Proposed).
+- New feature specs, all Proposed: Profiles (PROF-001–007), Creator onboarding (CRE-001–010),
+  Videos (VID-001–012), Social engagement (SOC-001–009), Feed and search (FEED-001–007),
+  Administration and moderation (ADM-001–009).
+- Partner onboarding (ORG), Film proposals (PROP) and Investor discovery & investment (INV)
+  Deprecated, with all their requirements.
+- Authentication: AUTH-024–026 added (Proposed); AUTH-006, 007, 013, 019, 020 and 023 Deprecated;
+  AUTH-001, 008, 014, 015, 017 and 021 reworded for one account per person.
+- Open questions: OQ-002–010 closed as no longer applicable; OQ-011–022 opened.
+
 ## 2026-10-26 — Document review rolls up to the KYC
 
 - ADR 0006: a decision on a verification document sets its case to the same status and recomputes

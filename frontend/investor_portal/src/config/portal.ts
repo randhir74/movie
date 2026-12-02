@@ -10,6 +10,4 @@ export const LOGIN_CONTACT_TYPE: LoginContactType = "phone";
 /** Investor-only paths. Paths every portal has are in @filmxfund/shared/config/routes. */
 export const investorRoutes = {
   signup: "/signup",
-  films: "/films",
-  film: (slug: string) => `/films/${slug}`,
 } as const;

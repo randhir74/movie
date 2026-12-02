@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | **Status** | Live · In development · Planned · Proposed |
-| **Portals** | Investor · Partner |
+| **Surfaces** | Filmera app · Admin panel |
 | **Last reviewed** | YYYY-MM-DD |
 | **Related** | links to specs / decisions |
 
@@ -31,7 +31,7 @@ Rules, limits and edge cases that apply across requirements, with the reasoning.
 
 ## 6. Screens
 
-Which screens this feature needs, per portal, and their design/build state.
+Which screens this feature needs, per surface, and their design/build state.
 
 ## 7. Implementation status
 

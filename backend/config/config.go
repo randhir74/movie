@@ -18,22 +18,6 @@ type Config struct {
 	Host     HostConfig     `mapstructure:"host"`
 	JWT      *JWTConfig     `mapstructure:"jwt"`
 	Auth     AuthConfig     `mapstructure:"auth"`
-	OnCall   OnCallConfig   `mapstructure:"oncall"`
-	KYC      KYCConfig      `mapstructure:"kyc"`
-}
-
-// KYCConfig lists, per user type (config.Partner / config.Investor), the
-// documents a new KYC asks for. Each one becomes a verification case with its
-// document. Values must be models.DocumentTypes; the KYC handler checks them
-// at startup.
-type KYCConfig struct {
-	Documents map[string][]string `mapstructure:"documents"`
-}
-
-// OnCallConfig holds the static token on-call engineers use for support APIs.
-// An empty token disables the on-call APIs.
-type OnCallConfig struct {
-	Token string `mapstructure:"token"`
 }
 
 // AuthConfig holds the login settings that differ per environment.
@@ -184,10 +168,6 @@ func validateConfig(cfg *Config) error {
 
 	if cfg.Auth.UseDefaultOTP && cfg.Server.Env != Local {
 		return fmt.Errorf("auth.use_default_otp is only allowed in %s", Local)
-	}
-
-	if token := cfg.OnCall.Token; token != EmptyString && len(token) < MinOnCallTokenLength {
-		return fmt.Errorf("oncall.token must be at least %d characters", MinOnCallTokenLength)
 	}
 
 	applyDefaults(cfg)

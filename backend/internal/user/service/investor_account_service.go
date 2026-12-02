@@ -55,7 +55,6 @@ func loginInvestor(ctx context.Context, repo *repository.InvestorRepository, con
 		Email:       deref(investor.Email),
 		FirstName:   deref(investor.FirstName),
 		LastName:    deref(investor.LastName),
-		KYCStatus:   investor.KYCStatus,
 		Status:      investor.Status,
 		CreatedAt:   investor.CreatedAt,
 	}, isNew, nil

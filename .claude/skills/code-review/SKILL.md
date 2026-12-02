@@ -42,25 +42,25 @@ findings over twenty guesses.
 
 - One responsibility per function. A create that also normalises, validates and persists two
   tables should delegate each step.
-- The same rule is implemented once (e.g. organisation field validation shared by create and update).
+- The same rule is implemented once (e.g. video detail validation shared by create and update).
 
 ### Naming
-- Go: `MixedCaps`; acronyms upper-case (`KYC`, `GSTIN`, `CIN`, `ID`); local variables lower-case;
+- Go: `MixedCaps`; acronyms upper-case (`OTP`, `URL`, `ID`); local variables lower-case;
   one receiver name per type, short and consistent (`r` repository, `s` service, `c`/`ctrl`
   controller — pick the one the package already uses).
-- Names say what, not how: `CreateOrganizationWithKYC`, not `Create2`; `partnerUserID`, not `pid`.
+- Names say what, not how: `PublishVideo`, not `Update2`; `creatorUserID`, not `cid`.
 - Errors: `Err<Thing><Problem>` sentinels in `common-pkg/errors`; used where they belong (no
-  `ErrOrganizationNotFound` returned for a KYC lookup).
+  `ErrInvestorNotFound` returned for a video lookup).
 - Files/packages: no package names that shadow the standard library (`context`, `errors` as a
   package you then must alias everywhere is a smell — prefer `appctx`, `apperrors`).
 - Frontend: see `frontend-conventions` §1.
 
 ### Extensibility
 - New variants via data, not edits everywhere: typed enums with a list of valid values
-  (`OrganizationTypes`), maps from enum → behaviour.
+  (for example a list of video content types), maps from enum → behaviour.
 - Portal-specific behaviour behind an interface (`PortalAccount`) rather than `if userType == …`.
-- Schema ready for the known next step (e.g. KYC subject nullable + indexed so investor KYC can be
-  added without a migration rewrite).
+- Schema ready for the known next step (e.g. video visibility as a typed field so paid access levels
+  can be added later without a migration rewrite).
 - No dead scaffolding: empty files, unused services, unused errors — add them with their first use.
 
 ### Unit testability

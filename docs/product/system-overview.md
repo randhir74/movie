@@ -1,56 +1,61 @@
 # System overview
 
-**Status:** Current · **Last reviewed:** 2026-10-23
+**Status:** Current · **Last reviewed:** 2026-12-02
 
-How the product is put together, at the level product and engineering both need.
+How the product is put together, at the level product and engineering both need. Section 1 is the
+target shape; section 3 is what exists in code today, which still follows the old two-portal model.
 
-## 1. Shape of the system
+## 1. Target shape
 
 ```
- ┌──────────────────────┐        ┌──────────────────────┐
- │  Investor web app    │        │  Partner web app     │
- │  (Investor portal)   │        │  (Partner portal)    │
- └──────────┬───────────┘        └──────────┬───────────┘
-            │  /api/investor/*              │  /api/partner/*
-            ▼                               ▼
- ┌─────────────────────────────────────────────────────────┐
- │                  FilmXFund API (Go)                      │
- │   portal-scoped auth · investors · partners ·           │
- │   organizations · KYC · on-call (/api/oncall/*)         │
- └───────────────┬───────────────────────┬─────────────────┘
-                 ▼                       ▼
-           PostgreSQL               Redis (OTPs, sessions)
+ ┌──────────────────────────────┐        ┌──────────────────────────┐
+ │  Filmera app                 │        │  Admin panel (internal)  │
+ │  viewers and creators        │        │  platform team           │
+ └──────────────┬───────────────┘        └────────────┬─────────────┘
+                │                                     │
+                ▼                                     ▼
+ ┌─────────────────────────────────────────────────────────────────┐
+ │              Filmera API — Go modular monolith                   │
+ │  auth · profiles · creators · videos · feed · interactions ·     │
+ │  moderation · notifications                                      │
+ └──────┬──────────────────┬──────────────────────────┬────────────┘
+        ▼                  ▼                          ▼
+   PostgreSQL        Redis (codes,           External video provider
+                     sessions, cache)        (upload, storage, encoding,
+                                              thumbnails, playback)
 ```
 
-- **Two web applications**, one per portal, built and deployed independently
-  ([ADR 0001](decisions/0001-separate-investor-and-partner-portals.md)).
-- **One API** serves both portals. Every portal endpoint lives under its own prefix
-  (`/api/investor/*`, `/api/partner/*`).
-- **Shared design system.** Both apps use the same visual language and UI components so the brand
-  is consistent; each app owns its own screens and copy.
+- **One user-facing app** and a **separate admin panel**
+  ([ADR 0008](decisions/0008-one-app-and-admin-panel.md)). Web first; whether mobile apps ship at
+  launch is open ([OQ-015](open-questions.md)).
+- **One API, a modular monolith.** Modules are separated in code, not split into services.
+  Services are extracted only when scale or operations justify it (blueprint §9.5).
+- **Video never passes through the API.** The browser uploads straight to the video provider; the
+  provider processes the video and reports back by webhook; playback is served by the provider
+  ([Videos](features/videos.md)). Mux and Cloudflare Stream are the candidates
+  ([OQ-013](open-questions.md)).
+- **The admin panel is the only staff tool.** It replaces the token-protected on-call API.
 
-## 2. Portal separation rules
+## 2. Separation rules
 
 | Rule | Why |
 | --- | --- |
-| Each portal has its **own users table** (`investor_users`, `partner_users`). | Investor and partner accounts have different data and lifecycles. |
-| OTPs are **scoped to a portal**: a code requested on the investor portal cannot log in to the partner portal. | Prevents cross-portal login. |
-| Each portal has its **own session cookie** (`inv_session_id`, `ptr_session_id`). | A person can be logged in to both portals at once without either session affecting the other. |
-| The API **rejects a session from the wrong portal** (`403 session does not belong to this portal`). | The real security boundary is the API, not the web app. |
-| A web app only calls its own portal's endpoints. | Keeps each app's surface small and auditable. |
-
-The same phone number or email may hold an account on both portals: an investor who is also a filmmaker
-logs in to each portal separately and has two independent accounts.
+| One account per person; creator privileges are a property of the account, not a separate account. | A creator is also a viewer ([ADR 0008](decisions/0008-one-app-and-admin-panel.md)). |
+| Creator-only actions (upload, publish, edit a creator profile) are checked by the API against the account's creator privileges. | The real security boundary is the API, not the app. |
+| Admin endpoints are reachable only by platform team accounts and only from the admin panel. | Regular users must never reach moderation tools. |
+| Video files are stored and served by the provider, never in PostgreSQL. | Cost and performance (blueprint §9.4). |
 
 ## 3. Current implementation status
 
-| Component | Status | Notes |
+The deprecated FilmXFund code was removed on 2026-12-02: the partner portal app, partner accounts,
+organizations, KYC, document review and the on-call API. What remains is the investor login, which
+is the base of the single Filmera app; renaming it is open ([OQ-014](open-questions.md)).
+
+| Component | State | Fit with Filmera |
 | --- | --- | --- |
-| API: investor auth & signup | Live | `/api/investor/auth/*`, `/api/investor/user`, `/api/investor/me` |
-| API: partner auth & signup | Live | `/api/partner/auth/*`, `/api/partner/me`; no signup details step. |
-| API: add a contact | Live | `/api/{portal}/contacts/otp/*` (signed in) |
-| API: organizations & KYC | In development | Organization + `PENDING` KYC are created at partner signup; KYC submission and review are not built. |
-| API: on-call organization update | Live | `PATCH /api/oncall/organization/:id` |
-| Investor web app | In development | `frontend/investor_portal` (port 3000): phone login, signup (name), placeholder dashboard, and for now the public landing, films and legal pages (OQ-008). |
-| Partner web app | In development | `frontend/partner_portal` (port 3001): email-only login (AUTH-023) straight to a placeholder dashboard. |
-| Shared frontend code | Live | `frontend/shared`: design system, API client and the login flow, used by both apps as source in one pnpm workspace. |
+| API: OTP login and signup | Live under `/api/investor/auth/*` | Carries over; the `investor` naming is to be replaced (OQ-014). |
+| API: add a contact | Live under `/api/investor/contacts/otp/*` | Carries over (AUTH-015). |
+| Web app | `frontend/investor_portal` (port 3000): phone login, signup (name), placeholder dashboard and landing, terms and privacy pages | Base of the Filmera app; to be renamed (OQ-014). |
+| Shared frontend code | `frontend/shared`: design system, API client, login flow | Carries over. |
+| Partner portal, organizations, KYC, document review, on-call API | Removed 2026-12-02 | Deprecated ([ADR 0007](decisions/0007-pivot-to-film-social-video-platform.md), [ADR 0008](decisions/0008-one-app-and-admin-panel.md)). |
+| Profiles, creators, videos, social, feed, admin panel | Not started | V1 scope. |

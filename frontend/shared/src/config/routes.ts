@@ -10,7 +10,6 @@ export const routes = {
   legal: {
     terms: "/terms",
     privacy: "/privacy",
-    riskDisclosure: "/risk-disclosure",
   },
 } as const;
 
@@ -21,7 +20,6 @@ export const routes = {
  */
 export const portals = {
   investor: { cookie: "inv_session_id" },
-  partner: { cookie: "ptr_session_id" },
 } as const;
 
 export type Portal = keyof typeof portals;

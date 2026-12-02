@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Accepted |
+| **Status** | Superseded by [0008](0008-one-app-and-admin-panel.md) (there is no partner portal) |
 | **Date** | 2026-10-25 |
 | **Deciders** | Product team |
 | **Amends** | [0004](0004-verified-contacts-and-primary-identifier-per-portal.md) (decisions 2, 3 and 6, for the partner portal) |

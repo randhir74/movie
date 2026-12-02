@@ -59,5 +59,4 @@
   --container-page: 1440px; /* desktop frame; content is 1312 + 64px margins */
   --container-reading: 720px; /* long-form text: synopsis, disclosures */
   --container-form: 500px; /* auth and single-column forms */
-  --container-settings: 960px; /* forms with a label column: organization setup, settings */
 }

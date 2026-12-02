@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Accepted |
+| **Status** | Superseded by [0007](0007-pivot-to-film-social-video-platform.md) |
 | **Date** | 2026-10-26 |
 | **Deciders** | Product team |
 

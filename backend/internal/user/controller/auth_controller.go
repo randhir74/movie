@@ -22,33 +22,21 @@ func NewAuthController(authService *service.AuthService, cfg config.AuthConfig) 
 	return &AuthController{authService: authService, cfg: cfg}
 }
 
-// Per-portal handlers: each passes its portal and session cookie to the shared flow.
+// Investor handlers: each passes the user type and session cookie to the shared flow.
 
 func (ctrl *AuthController) SendInvestorOTP(c *gin.Context) {
 	ctrl.sendOTP(c, config.Investor)
-}
-
-func (ctrl *AuthController) SendPartnerOTP(c *gin.Context) {
-	ctrl.sendOTP(c, config.Partner)
 }
 
 func (ctrl *AuthController) VerifyInvestorOTP(c *gin.Context) {
 	ctrl.verifyOTP(c, config.Investor, config.InvestorSessionCookie)
 }
 
-func (ctrl *AuthController) VerifyPartnerOTP(c *gin.Context) {
-	ctrl.verifyOTP(c, config.Partner, config.PartnerSessionCookie)
-}
-
 func (ctrl *AuthController) InvestorLogout(c *gin.Context) {
 	ctrl.logout(c, config.InvestorSessionCookie)
 }
 
-func (ctrl *AuthController) PartnerLogout(c *gin.Context) {
-	ctrl.logout(c, config.PartnerSessionCookie)
-}
-
-// GetMe serves /investor/me and /partner/me from the session in Redis.
+// GetMe serves /investor/me from the session in Redis.
 func (ctrl *AuthController) GetMe(c *gin.Context) {
 	sess, err := appctx.GetSession(c)
 	if err != nil {

@@ -72,7 +72,7 @@ func (s *SessionService) Delete(ctx context.Context, sess *models.UserSession) e
 
 // UpdateUserSessions applies update to every live session of the user on the
 // given portal, keeping each session's remaining TTL. Call it whenever a field
-// served by /me changes (KYC status, name, account status).
+// served by /me changes (name, contacts, account status).
 func (s *SessionService) UpdateUserSessions(ctx context.Context, userType, profileID string, update func(*models.UserSession)) error {
 	setKey := userSessionsKey(userType, profileID)
 	sessionIDs, err := s.redisClient.SMembers(ctx, setKey)

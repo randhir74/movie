@@ -15,7 +15,7 @@ type LoginStep = { name: "contact" } | ({ name: "verify" } & CodeSentDetails);
 
 export interface LoginFlowProps {
   portal: Portal;
-  /** How this portal's users log in: the investor portal by phone, the partner portal by email. */
+  /** Which contact the login screen asks for. */
   contactType: LoginContactType;
   /** Shown under the form: what happens when the contact has no account yet. */
   newUserNotice: string;

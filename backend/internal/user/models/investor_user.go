@@ -17,8 +17,7 @@ type InvestorUser struct {
 	LastName    *string   `json:"last_name"`
 	Email       *string   `gorm:"uniqueIndex" json:"email"`
 	PhoneNumber *string   `gorm:"uniqueIndex" json:"phone_number"`
-	KYCStatus   string    `gorm:"not null" json:"kyc_status"` // config.KYCStatus*
-	Status      string    `gorm:"not null" json:"status"`     // config.Status*
+	Status      string    `gorm:"not null" json:"status"` // config.Status*
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
 }

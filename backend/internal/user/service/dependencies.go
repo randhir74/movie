@@ -3,10 +3,8 @@ package service
 import (
 	"context"
 
-	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	"backend/internal/user/handler"
 	"backend/internal/user/models"
 )
 
@@ -17,7 +15,7 @@ import (
 
 // --- Portals ---
 
-// PortalAccount plugs a portal (investor, partner) into the shared OTP login and
+// PortalAccount plugs a user type (today: investor) into the shared OTP login and
 // contact flows.
 type PortalAccount interface {
 	// LoginAccount runs inside the login transaction and returns the session
@@ -57,43 +55,7 @@ type sessionUpdater interface {
 
 // --- Persistence ---
 
-// partnerLoginStore is what the partner login needs from the database. One is
-// built per login transaction (implemented by partnerLoginRepositories in partner_account_service.go).
-type partnerLoginStore interface {
-	FindOrCreatePartner(ctx context.Context, contact models.LoginIdentifier) (partner *models.PartnerUser, isNew bool, err error)
-	// CreateEmptyOrganization creates the organization with only its registered email.
-	CreateEmptyOrganization(ctx context.Context, partnerUserID uuid.UUID, email string) (*models.Organization, error)
-	// CreateKYC creates the KYC record with its configured verification cases and documents.
-	CreateKYC(ctx context.Context, kyc *models.KYC) error
-	// FindOrganizationKYC returns the KYC record of the partner's organization.
-	FindOrganizationKYC(ctx context.Context, partnerUserID uuid.UUID) (*models.KYC, error)
-}
-
-// contactAttacher adds a verified contact to an account (implemented by
-// InvestorRepository and PartnerRepository).
-type contactAttacher interface {
-	AttachContact(ctx context.Context, userID string, contact models.LoginIdentifier) error
-}
-
 // investorNameSetter stores an investor's name once (implemented by InvestorRepository).
 type investorNameSetter interface {
 	SetName(ctx context.Context, id, firstName, lastName string) error
-}
-
-// organizationStore loads and saves organizations (implemented by OrganizationRepository).
-type organizationStore interface {
-	GetByID(ctx context.Context, id string) (*models.Organization, error)
-	GetByPartnerUserID(ctx context.Context, partnerUserID uuid.UUID) (*models.Organization, error)
-	UpdateOrganization(ctx context.Context, organization *models.Organization) error
-}
-
-// organizationFinder loads one organization (implemented by OrganizationRepository).
-type organizationFinder interface {
-	GetByID(ctx context.Context, id string) (*models.Organization, error)
-}
-
-// documentReviewer applies a verification decision to a document, its case and
-// its KYC. One is built per transaction (implemented by handler.KYCHandler).
-type documentReviewer interface {
-	ApplyDocumentDecision(ctx context.Context, documentID uuid.UUID, decision models.VerificationDecision) (*handler.DocumentReview, error)
 }

@@ -1,27 +1,39 @@
-# FilmXFund — Product Documentation
+# Filmera — Product Documentation
 
-The single source of truth for **what** FilmXFund does and **why**. Engineering docs (how it is
+The single source of truth for **what** Filmera does and **why**. Engineering docs (how it is
 built) live next to the code in `backend/` and `frontend/`.
+
+Filmera is a working name ([OQ-020](open-questions.md)). The product was previously FilmXFund, a
+film-financing marketplace; it changed direction on 2026-12-02
+([ADR 0007](decisions/0007-pivot-to-film-social-video-platform.md)).
 
 | | |
 | --- | --- |
 | **Owner** | Product team |
-| **Last reviewed** | 2026-10-23 |
+| **Last reviewed** | 2026-12-02 |
 | **Maintained with** | the `product-docs` skill (`.claude/skills/product-docs/SKILL.md`) |
 
 ## Document map
 
 | Document | What it answers | Status |
 | --- | --- | --- |
-| [Product overview](overview.md) | What we are building, for whom, and the principles behind it | Current |
+| [Product blueprint](filmera_product_blueprint.md) | The full vision, phases, business model, risks and launch strategy (source document) | Reference |
+| [Product overview](overview.md) | What we are building, for whom, the principles, roadmap and V1 scope | Current |
 | [Glossary](glossary.md) | Shared vocabulary — use these terms in code, UI and docs | Current |
-| [System overview](system-overview.md) | The two portals, the API, and how they fit together | Current |
+| [System overview](system-overview.md) | The app, the admin panel, the API and how they fit together | Current |
 | [Data model](data-model.md) | Core entities, their statuses and lifecycles | Current |
-| **Feature specifications** | | |
-| [Authentication](features/authentication.md) | Login, signup and contacts for both portals | API: Live · UI: Live (investor: phone, partner: email) |
-| [Partner onboarding: organization & KYC](features/partner-onboarding.md) | Creating the partner's organization and its KYC record | In development |
-| [Film proposals](features/film-proposals.md) | Partners proposing films for funding | Planned |
-| [Investor discovery & investment](features/investor-discovery-and-investment.md) | Investors browsing proposals and investing | Planned |
+| **Feature specifications (V1)** | | |
+| [Authentication](features/authentication.md) | Login, signup and contacts | API: Live (old two-portal model) · single-app model Proposed |
+| [Profiles](features/profiles.md) | User and creator profiles | Proposed |
+| [Creator onboarding](features/creator-onboarding.md) | Applying for creator privileges and the review of applications | Proposed |
+| [Videos](features/videos.md) | Upload, processing, metadata, publishing and playback | Proposed |
+| [Social engagement](features/social-engagement.md) | Follow, like, comment, save, share, report | Proposed |
+| [Feed and search](features/feed-and-search.md) | Home feed, discovery and search | Proposed |
+| [Administration and moderation](features/administration-and-moderation.md) | The admin panel: applications, reports, removals, suspensions | Proposed |
+| **Deprecated (FilmXFund)** | | |
+| [Partner onboarding: organization & KYC](features/partner-onboarding.md) | Partner organizations and their KYC | Deprecated |
+| [Film proposals](features/film-proposals.md) | Partners proposing films for funding | Deprecated |
+| [Investor discovery & investment](features/investor-discovery-and-investment.md) | Investors browsing proposals and investing | Deprecated |
 | **Decisions & tracking** | | |
 | [Decision records](decisions/) | Significant product decisions and their reasoning | — |
 | [Open questions](open-questions.md) | Unresolved product questions, with owners | Living |
@@ -33,25 +45,31 @@ Every feature and requirement carries one status. Only these values are used.
 
 | Status | Meaning |
 | --- | --- |
-| **Live** | Built end to end (API + portal UI) and verified against the code. |
+| **Live** | Built end to end (API + UI) and verified against the code. |
 | **In development** | Being built; parts exist in code but it is not usable end to end. |
 | **Planned** | Agreed and specified; no implementation yet. |
-| **Proposed** | Suggested by the product team; not yet agreed. Needs a decision. |
+| **Proposed** | Suggested; not yet agreed. Needs a decision. All V1 requirements are Proposed until the V1 PRD is signed off. |
 | **Deprecated** | Kept for history; no longer part of the product. |
 
 ## Requirement IDs
 
-Requirements are numbered `<AREA>-<NNN>` (for example `AUTH-004`, `ORG-002`). IDs are permanent:
+Requirements are numbered `<AREA>-<NNN>` (for example `AUTH-004`, `VID-002`). IDs are permanent:
 when a requirement is removed it is marked **Deprecated**, never renumbered or reused, so tickets,
 pull requests and tests can reference them reliably.
 
 | Prefix | Area |
 | --- | --- |
 | `AUTH` | Authentication and signup |
-| `ORG` | Partner organization and KYC |
-| `PROP` | Film proposals |
-| `INV` | Investor discovery and investment |
+| `PROF` | User and creator profiles |
+| `CRE` | Creator onboarding and approval |
+| `VID` | Video upload, processing, publishing and playback |
+| `SOC` | Social engagement |
+| `FEED` | Feed, discovery and search |
+| `ADM` | Administration and moderation |
 | `PLAT` | Cross-cutting platform requirements |
+| `ORG` | *Deprecated:* partner organization and KYC |
+| `PROP` | *Deprecated:* film proposals |
+| `INV` | *Deprecated:* investor discovery and investment |
 
 ## How to change these documents
 

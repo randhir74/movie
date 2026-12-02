@@ -6,7 +6,7 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   // Next.js apps live in subfolders of this workspace.
-  { settings: { next: { rootDir: ["investor_portal/", "partner_portal/"] } } },
+  { settings: { next: { rootDir: ["investor_portal/"] } } },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

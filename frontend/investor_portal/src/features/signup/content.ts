@@ -6,7 +6,7 @@ export const signupContent = {
     "This number isn’t registered yet. Tell us a little about yourself to finish signing up.",
   firstNameLabel: "First name",
   lastNameLabel: "Last name",
-  nameHint: "As it appears on your PAN card — we’ll use it for verification later.",
+  nameHint: "This is how other people will see you.",
   consentBeforeLinks: "I agree to the ",
   consentAfterLinks: ", and confirm I am 18 or older.",
   submit: "Create account",

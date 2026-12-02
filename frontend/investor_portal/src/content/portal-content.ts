@@ -2,14 +2,12 @@
 export const portalContent = {
   metadata: {
     title: "FilmXFund",
-    description:
-      "Discover reviewed film projects, read their budgets, terms and risks, and invest in the stories you believe in.",
+    description: "A home for film and entertainment talent.",
   },
   auth: {
-    brandNote:
-      "Film investments carry risk, including loss of capital. Returns are not guaranteed.",
+    brandNote: "Discover film talent, and share your own.",
     newUserNotice:
       "New to FilmXFund? Use the same button — if your number isn’t registered, we’ll help you create an account after verification.",
   },
-  notFoundAction: "Explore films",
+  notFoundAction: "Go to the home page",
 } as const;

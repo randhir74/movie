@@ -1,7 +1,6 @@
 # syntax=docker/dockerfile:1
 # Production image for one portal app, using Next.js standalone output.
 #   docker build --build-arg APP=investor_portal -t filmxfund-investor .
-#   docker build --build-arg APP=partner_portal  -t filmxfund-partner .
 #   docker run -p 3000:3000 -e BACKEND_URL=http://api:8080 filmxfund-investor
 # Note: rewrites are resolved at build time, so pass BACKEND_URL as a build arg too.
 
@@ -13,7 +12,6 @@ FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY shared/package.json shared/
 COPY investor_portal/package.json investor_portal/
-COPY partner_portal/package.json partner_portal/
 RUN pnpm install --frozen-lockfile
 
 FROM base AS build

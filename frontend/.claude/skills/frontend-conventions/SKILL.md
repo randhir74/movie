@@ -47,9 +47,9 @@ strings, or sentences of UI copy. Never duplicate a server rule the API already 
 
 ## 4. Where code goes
 
-`frontend/` is a pnpm workspace: `investor_portal/` and `partner_portal/` are separate Next.js apps,
-`shared/` (`@filmxfund/shared`) is what both use. Used by one portal → that app. Used by both →
-`shared`. An app never imports the other app.
+`frontend/` is a pnpm workspace: `investor_portal/` is the Next.js app (the base of the single
+Filmera app, ADR 0008) and `shared/` (`@filmxfund/shared`) holds generic, reusable code. App
+features → the app. Design system, API client and auth → `shared`.
 
 ```
 <app>/src/app/          Routes only. Pages compose feature components; no business logic.

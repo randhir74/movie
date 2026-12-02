@@ -19,8 +19,8 @@ import (
 )
 
 // OTPService sends and checks one-time codes for a contact (phone number or
-// email). Codes are scoped by portal and purpose, so a code sent to log in to the
-// investor portal can't log in to the partner portal or add a contact.
+// email). Codes are scoped by user type and purpose, so a code sent to log in
+// can't be used to add a contact, and vice versa.
 //
 //	otp:{userType}:{purpose}:{contactType}:{value}           -> OTPEntry JSON (ttl: auth.otp_ttl_seconds)
 //	otp_attempts:{userType}:{purpose}:{contactType}:{value}  -> wrong tries so far

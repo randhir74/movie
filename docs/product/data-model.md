@@ -1,93 +1,114 @@
 # Data model
 
-**Status:** Current · **Last reviewed:** 2026-10-23
+**Status:** Current · **Last reviewed:** 2026-12-02
 
-The product-level entities, how they relate, and the lifecycle of each status field. Column-level
-detail lives in `backend/internal/user/models/`.
+The product-level entities, how they relate, and the lifecycle of each status field. Everything in
+section 1 is **Proposed** for V1 and not built. Column-level detail will live in the backend models
+once built. Section 4 lists the FilmXFund entities that still exist in code.
 
-## 1. Entities
+## 1. Entities (V1, proposed)
 
 ```
-investor_users ──(planned)── kyc (INDIVIDUAL)
-investor_users ──(planned)── investments ──── film_proposals
-
-partner_users ──1:1── organizations ──1:1── kyc (ORGANIZATION)
-                         │
-                         └──1:N── film_proposals (planned)
+user ──1:1── profile
+  │
+  ├──1:N── creator_application ──(approved)──▶ grants creator privileges
+  │
+  ├──1:1── creator_profile (once approved)
+  │
+  ├──1:N── video ──1:N── comment
+  │          │
+  │          ├──N:M── likes, saves (by users)
+  │          └──1:N── report
+  │
+  └──N:M── follows (user follows creator)
 ```
 
-| Entity | Purpose | Key fields | Status |
-| --- | --- | --- | --- |
-| **Investor user** | An account on the Investor portal | verified phone number and/or verified email (at least one), first/last name, KYC status, account status | Live |
-| **Partner user** | An account on the Partner portal | verified email (always; the login identifier), optional verified phone number, account status | In development |
-| **Organization** | The legal entity a partner acts for | legal name, display name, type, CIN / LLPIN / GSTIN, address, website (all collected during KYC); registered email (copied from the creating partner's verified email at signup; later members keep their own emails) | In development |
-| **KYC** | Verification record for an organization (now) or an individual (later) | verification type, status, rejection reason | In development |
-| **Verification case** | One check within a KYC; today one per required document | KYC, document type, status, rejection reason, verified by | In development |
-| **Verification document** | The file submitted for one case (exactly one per case) | case, document type, file link (empty until uploaded), status, rejection reason, verified by | In development |
-| **Film proposal** | A film project submitted for funding | see [Film proposals](features/film-proposals.md) | Planned |
-| **Investment** | An investor's commitment to a proposal | see [Investor discovery & investment](features/investor-discovery-and-investment.md) | Planned |
+| Entity | Purpose | Key fields |
+| --- | --- | --- |
+| **User** | One account per person | verified phone number and/or email, account status, creator privileges (yes/no) |
+| **Profile** | What others see of any user | name, username, photo, bio |
+| **Creator application** | A request for creator privileges | category, bio and experience, links, work samples, optional introduction video, status, decision reason, reviewed by |
+| **Creator profile** | The public creator page | category, professional bio, showreel, external links, published videos |
+| **Video** | One published or draft video | creator, title, description, thumbnail, content type, language, duration (and its band), visibility, processing status, publication status, published at |
+| **Follow** | A user following a creator | follower, creator, created at |
+| **Like**, **Save** | A user's reaction / bookmark on a video | user, video, created at |
+| **Comment** | A user's comment on a video | user, video, text, created at, removed |
+| **Report** | A flag on a video or comment | reporter, target, reason, status, handled by |
 
 ## 2. Lifecycles
 
-### 2.1 Account status (investor and partner users)
+### 2.1 Account status
 
 | Status | Meaning | Can log in? |
 | --- | --- | --- |
 | `active` | Normal account | Yes |
-| `suspended` | Blocked by FilmXFund | No |
+| `suspended` | Blocked by the platform team | No |
 | `deleted` | Closed | No |
 
-Account status controls **access**, and is set only by the system or operations (AUTH-021). New
-accounts start `active`. It is separate from KYC, which controls **what the user may
-do** (for example, submit a proposal or invest). A partner awaiting verification must still be able
-to log in to provide documents.
+Account status controls **access** and is set only by the system or the platform team (AUTH-021).
+Creator privileges are separate: suspending an account blocks login; removing creator privileges
+does not.
 
-### 2.2 KYC status
-
-Applies to organizations now and to investors later ([ADR 0003](decisions/0003-partner-organization-kyc-first.md)).
+### 2.2 Creator application
 
 ```
-PENDING ──submit──▶ SUBMITTED ──▶ VERIFIED
-                        │
-                        ├──▶ REQUIRES_ACTION ──resubmit──▶ SUBMITTED
-                        │
-                        └──▶ REJECTED (with reason)
+SUBMITTED ──▶ APPROVED
+    │
+    ├──▶ CHANGES_REQUESTED ──resubmit──▶ SUBMITTED
+    │
+    └──▶ REJECTED (with reason)
 ```
 
 | Status | Meaning | Set by |
 | --- | --- | --- |
-| `PENDING` | Record created; the partner has not submitted verification details yet. Initial state. | System, when the organization is created |
-| `SUBMITTED` | The partner has submitted details/documents; awaiting review. | Partner action |
-| `REQUIRES_ACTION` | Review found something missing or wrong; the partner must update and resubmit. | Computed: any case `REJECTED` or `REQUIRES_ACTION` (ORG-018) |
-| `VERIFIED` | Verification passed. | Computed: every case `VERIFIED` (ORG-018) |
-| `REJECTED` | Verification failed. `rejected_reason` explains why. | Operations |
+| `SUBMITTED` | Awaiting review | Applicant |
+| `CHANGES_REQUESTED` | Returned for more information; the applicant edits and resubmits | Platform team |
+| `APPROVED` | Creator privileges granted | Platform team |
+| `REJECTED` | Not accepted; the reason is shown to the applicant | Platform team |
 
-### 2.3 Verification case and document status
+Whether and when a rejected user may apply again is open ([OQ-021](open-questions.md)).
 
-`PENDING` (created, awaiting review) → `VERIFIED` · `REJECTED` · `REQUIRES_ACTION`, each with
-who decided and, unless `VERIFIED`, a reason. Operations (later, a verification provider) decide on
-a **document**; its case always takes the same status, and the KYC status is recomputed from its
-cases (ORG-018, [ADR 0006](decisions/0006-document-review-rolls-up-to-kyc.md)).
+### 2.3 Video
 
-### 2.4 Organization status
+A video has two independent statuses.
 
-`DRAFT` · `PENDING` · `ACTIVE` · `INACTIVE` · `SUSPENDED`. Transition rules are not yet defined —
-see [OQ-005](open-questions.md).
+**Processing** (reported by the video provider): `UPLOADING → PROCESSING → READY`, or `FAILED`.
 
-### 2.5 Film proposal status (planned)
+**Publication** (set by the creator or the platform team):
 
-`Draft → Submitted → Under review → (Changes requested) → Approved → Fundraising → Funded | Closed`,
-with `Rejected` as a terminal state. Defined in [Film proposals](features/film-proposals.md).
+```
+DRAFT ──publish──▶ PUBLISHED ◀──publish── UNPUBLISHED
+                       │                       ▲
+                       └──────unpublish────────┘
+            any state ──platform team──▶ REMOVED (with reason)
+```
 
-### 2.6 Contacts
+| Status | Meaning |
+| --- | --- |
+| `DRAFT` | Uploaded but never published; only the creator sees it |
+| `PUBLISHED` | Visible according to its visibility |
+| `UNPUBLISHED` | Hidden by the creator; can be published again |
+| `REMOVED` | Taken down by the platform team; the creator cannot republish it |
 
-A phone number or email is stored on a user only after it is verified with a one-time code
-([ADR 0004](decisions/0004-verified-contacts-and-primary-identifier-per-portal.md)). Each is unique
-within its portal and may be absent, but every user has at least one.
+A video can be published only when processing is `READY`. Whether publishing also waits for a
+moderation check is open ([OQ-017](open-questions.md)).
 
-## 3. Known inconsistencies (to resolve)
+### 2.4 Report
 
-| Area | Issue | Tracked in |
+`OPEN → ACTIONED` (content removed or account action taken) or `OPEN → DISMISSED`.
+
+## 3. Rules
+
+- **Duration, content type and visibility are separate fields.** None is derived from another.
+- **Contacts are stored only after verification** with a one-time code
+  ([ADR 0004](decisions/0004-verified-contacts-and-primary-identifier-per-portal.md)). Each is unique
+  and may be absent, but every user has at least one.
+- **Creator approval is not identity verification.** Identity verification, when designed, gets its
+  own record and status ([OQ-016](open-questions.md)).
+
+## 4. In code today
+
+| Table | Was | Status |
 | --- | --- | --- |
-| KYC vocabulary | Investor accounts use `not_started / in_progress / under_review / verified / rejected`; the KYC table uses `PENDING / SUBMITTED / REQUIRES_ACTION / VERIFIED / REJECTED`. One vocabulary should be chosen. | [OQ-003](open-questions.md) |
-| Organization identifiers | CIN, LLPIN and GSTIN are optional and unique when present; which are required per organization type is undecided. | [OQ-002](open-questions.md) |
+| `investor_users` | Investor accounts | Still used by login; becomes the single user table (rename open, [OQ-014](open-questions.md)). Its `kyc_status` column is no longer used. |
+| `partner_users`, `organizations`, `kyc`, `verification_cases`, `verification_documents` | Partner accounts and organization verification | Removed from the code 2026-12-02 ([ADR 0007](decisions/0007-pivot-to-film-social-video-platform.md), [ADR 0008](decisions/0008-one-app-and-admin-panel.md)). The tables may still exist in a database until they are dropped. |

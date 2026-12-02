@@ -49,10 +49,9 @@ const (
 // PGLocalHosts are hosts that connect without SSL.
 var PGLocalHosts = []string{"localhost", "127.0.0.1"}
 
-// Session: one cookie per portal so a browser can be logged in to both at once.
+// Session
 const (
 	InvestorSessionCookie  = "inv_session_id"
-	PartnerSessionCookie   = "ptr_session_id"
 	CookiePath             = "/"
 	SessionKeyPrefix       = "session:"       // session:{sessionID} -> UserSession JSON
 	UserSessionsKeyPrefix  = "user_sessions:" // user_sessions:{userType}:{userID} -> SET of session IDs
@@ -82,12 +81,6 @@ const (
 	OTPPurposeAddContact = "add_contact"
 )
 
-// On-call support access (static token from config: oncall.token)
-const (
-	OnCallTokenHeader    = "X-OnCall-Token"
-	MinOnCallTokenLength = 32
-)
-
 // Phone numbers
 const (
 	DefaultCountryCode = "91" // numbers without a country code are Indian
@@ -100,27 +93,9 @@ const (
 	PhoneNumber = "phone_number"
 )
 
-// User types (one per portal)
+// User types
 const (
 	Investor = "investor"
-	Partner  = "partner"
-)
-
-// LoginContactTypes lists the contacts each portal accepts for login and signup.
-// Partners use email only: a partner belongs to an organization, and the email
-// domain is how we verify that. Partners can still add a phone number later.
-var LoginContactTypes = map[string][]string{
-	Investor: {PhoneNumber, Email},
-	Partner:  {Email},
-}
-
-// KYC statuses
-const (
-	KYCStatusNotStarted  = "not_started"
-	KYCStatusInProgress  = "in_progress"
-	KYCStatusVerified    = "verified"
-	KYCStatusRejected    = "rejected"
-	KYCStatusUnderReview = "under_review"
 )
 
 // Account statuses

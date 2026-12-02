@@ -8,12 +8,11 @@ import "time"
 type UserSession struct {
 	SessionID   string    `json:"-"`
 	UserType    string    `json:"user_type"`
-	ProfileID   string    `json:"profile_id"` // investor_users.id or partner_users.id
+	ProfileID   string    `json:"profile_id"` // investor_users.id
 	PhoneNumber string    `json:"phone_number"`
 	Email       string    `json:"email"`
 	FirstName   string    `json:"first_name"`
 	LastName    string    `json:"last_name"`
-	KYCStatus   string    `json:"kyc_status"`
 	Status      string    `json:"status"`
 	CreatedAt   time.Time `json:"created_at"`
 }
