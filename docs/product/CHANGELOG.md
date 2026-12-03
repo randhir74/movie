@@ -3,6 +3,34 @@
 Changes to the product documentation, newest first. Use the requirement IDs and decision numbers
 so each entry can be traced.
 
+## 2026-12-04 — Web app restyled to the Stitch designs; Next.js 16.5.0
+
+- The web app now follows the Stitch "Cinematic Editorial" design system: Newsreader headings,
+  uppercase field labels, 8px controls and 12px cards. Login is a single column with a film-set
+  hero; the FilmXFund split brand panel, posters, quote and support bar were removed.
+- Next.js upgraded from 16.4.2 to 16.5.0 because of a published security advisory.
+
+## 2026-12-04 — Milestone 1 web screens built
+
+- Web app: login with a country code picker, three-step profile setup (about you, craft, work;
+  "Submit for review" creates the creator application), the profile page with the review status, and
+  edit profile. The app now uses `/api/*` and the `session_id` cookie, and is branded "Filmera"
+  (working name). Old investor signup and dashboard pages removed.
+- PROF, CRE-011/012 and AUTH-027 statuses: API and UI built, in testing.
+
+## 2026-12-04 — Milestone 1 API built
+
+- Data model: the agreed structure is built — `users` for everyone; `creators` (one per applicant,
+  statuses SUBMITTED, CHANGES_REQUESTED, APPROVED, REJECTED, DEACTIVATED, REVOKED),
+  `creator_social_profiles`, `creator_work_links`, `categories` and `creator_categories`.
+- Profiles: PROF-001, 002, 008–013 and 015–018 In development (API built, UI not yet).
+- Creator onboarding: CRE-011 and CRE-012 In development.
+- Authentication: AUTH-027 In development (country allowlist, E.164); AUTH-002 replaced in the API.
+  The API no longer uses investor naming (`/api/auth/*`, `/api/me`, `users`, `session_id`).
+- OQ-014 partly resolved: only renaming the web app remains.
+- Known gaps: photo metadata (such as GPS location) is not stripped yet; the web app still calls the
+  old API paths until the milestone 1 screens are built.
+
 ## 2026-12-02 — International mobile numbers
 
 - Authentication: AUTH-027 added (Planned, milestone 1): country code picker, numbers stored in E.164, countries from a configured list. AUTH-002 (India only) to be replaced by it. OQ-026 opened (launch countries).

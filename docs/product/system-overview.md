@@ -51,15 +51,17 @@ target shape; section 3 is what exists in code today, which still follows the ol
 
 ## 3. Current implementation status
 
-The deprecated FilmXFund code was removed on 2026-12-02: the partner portal app, partner accounts,
-organizations, KYC, document review and the on-call API. What remains is the investor login, which
-is the base of the single Filmera app; renaming it is open ([OQ-014](open-questions.md)).
+The deprecated FilmXFund code was removed on 2026-12-02. On 2026-12-04 the API was renamed for the
+single app and the milestone 1 API (profiles and creator applications) was built; the web app is
+still the old investor app until its screens are rebuilt ([OQ-014](open-questions.md)).
 
 | Component | State | Fit with Filmera |
 | --- | --- | --- |
-| API: OTP login and signup | Live under `/api/investor/auth/*` | Carries over; the `investor` naming is to be replaced (OQ-014). |
-| API: add a contact | Live under `/api/investor/contacts/otp/*` | Carries over (AUTH-015). |
-| Web app | `frontend/investor_portal` (port 3000): phone login, signup (name), placeholder dashboard and landing, terms and privacy pages | Base of the Filmera app; to be renamed (OQ-014). |
+| API: OTP login and signup | `/api/auth/*`, `/api/me` | Filmera naming; country allowlist (AUTH-027). |
+| API: add a contact | `/api/contacts/otp/*` | Carries over (AUTH-015). |
+| API: profiles and creator applications | `/api/users/*`, `/api/creators/*`, `/api/categories` | Milestone 1; see [Profiles](features/profiles.md) and [Creator onboarding](features/creator-onboarding.md). |
+| File storage | Local disk behind a storage interface, served at `/media` | Profile photos; S3 or R2 later. |
+| Web app | `frontend/investor_portal` (port 3000): landing, login, profile setup, profile, edit profile, terms and privacy | Milestone 1 screens; the folder is to be renamed (OQ-014). Branded "Filmera" (working name). |
 | Shared frontend code | `frontend/shared`: design system, API client, login flow | Carries over. |
 | Partner portal, organizations, KYC, document review, on-call API | Removed 2026-12-02 | Deprecated ([ADR 0007](decisions/0007-pivot-to-film-social-video-platform.md), [ADR 0008](decisions/0008-one-app-and-admin-panel.md)). |
 | Profiles, creators, videos, social, feed, admin panel | Not started | V1 scope. |

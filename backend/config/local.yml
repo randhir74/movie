@@ -28,13 +28,15 @@ redis:
   db: 0
 
 
-decentro:
-  base_url: https://in.staging.decentro.tech
-
 auth:
   otp_ttl_seconds: 300
   otp_resend_cooldown_seconds: 30
   otp_max_attempts: 5
   session_ttl_hours: 168
   use_default_otp: true    # every OTP is 123456; never enable outside local
+  allowed_phone_regions: [IN]   # ISO 3166 country codes that can sign up (OQ-026)
   secure_cookies: false
+
+storage:
+  local_dir: ./uploads                           # profile photos are saved here
+  public_base_url: http://localhost:8080/media   # served by the API at /media

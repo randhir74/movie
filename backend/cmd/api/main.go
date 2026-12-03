@@ -12,12 +12,15 @@ import (
 	"backend/config"
 	pgclient "backend/internal/common-pkg/postgres"
 	rdclient "backend/internal/common-pkg/redis"
+	"backend/internal/common-pkg/storage"
 	"backend/internal/user/controller"
 	"backend/internal/user/middleware"
 	"backend/internal/user/models"
 	postgres_client "backend/internal/user/pkg/postgres_client/primary"
 	"backend/internal/user/repository"
+	"backend/internal/user/seed"
 	"backend/internal/user/service"
+	"backend/internal/user/utils"
 )
 
 // projectRoot walks up from CWD until it finds go.mod, returning that directory.
@@ -34,6 +37,15 @@ func projectRoot() string {
 		}
 		dir = parent
 	}
+}
+
+// fromProjectRoot makes a relative path from config relative to the project
+// root, so it works from any CWD.
+func fromProjectRoot(path string) string {
+	if root := projectRoot(); root != "" && !filepath.IsAbs(path) {
+		return filepath.Join(root, path)
+	}
+	return path
 }
 
 func main() {
@@ -73,7 +85,13 @@ func main() {
 
 	db := pg.DB()
 
-	if err := db.AutoMigrate(&models.InvestorUser{}); err != nil {
+	if err := db.AutoMigrate(
+		&models.User{},
+		&models.Category{},
+		&models.Creator{},
+		&models.CreatorSocialProfile{},
+		&models.CreatorWorkLink{},
+	); err != nil {
 		log.Fatalf("migration error: %v", err)
 	}
 
@@ -89,47 +107,77 @@ func main() {
 	}
 	defer rc.Close()
 
+	// File storage for profile photos
+	files, err := storage.NewLocalStorage(fromProjectRoot(cfg.Storage.LocalDir), cfg.Storage.PublicBaseURL)
+	if err != nil {
+		log.Fatalf("storage error: %v", err)
+	}
+
 	// Repositories
-	investorRepo := repository.NewInvestorRepository(db)
+	userRepo := repository.NewUserRepository(db)
+	creatorRepo := repository.NewCreatorRepository(db)
+	categoryRepo := repository.NewCategoryRepository(db)
+
+	if err := categoryRepo.AddMissing(ctx, seed.LaunchCategories); err != nil {
+		log.Fatalf("seed error: %v", err)
+	}
 
 	// Services
+	phones := utils.NewPhoneNormalizer(cfg.Auth.AllowedPhoneRegions)
 	sessionService := service.NewSessionService(rc, cfg.Auth.SessionTTL())
 	otpService := service.NewOTPService(rc, cfg.Auth)
-	portals := map[string]service.PortalAccount{
-		config.Investor: service.NewInvestorAccount(investorRepo),
+	accounts := map[string]service.PortalAccount{
+		config.AppUserType: service.NewUserAccountService(userRepo, creatorRepo, files),
 	}
-	authService := service.NewAuthService(service.NewGormTransactionRunner(db), otpService, sessionService, portals)
-	contactService := service.NewContactService(otpService, portals, sessionService)
-	investorService := service.NewInvestorService(investorRepo, sessionService)
+	authService := service.NewAuthService(service.NewGormTransactionRunner(db), otpService, sessionService, accounts, phones)
+	contactService := service.NewContactService(otpService, accounts, sessionService, phones)
+	userService := service.NewUserService(userRepo, creatorRepo, files, sessionService)
+	creatorService := service.NewCreatorService(userRepo, creatorRepo, categoryRepo, sessionService)
+	socialProfileService := service.NewSocialProfileService(creatorRepo)
+	workLinkService := service.NewWorkLinkService(creatorRepo)
 
 	// Controllers
-	authControl := controller.NewAuthController(authService, cfg.Auth)
-	investorController := controller.NewInvestorController(investorService)
+	authController := controller.NewAuthController(authService, cfg.Auth)
 	contactController := controller.NewContactController(contactService, cfg.Auth)
+	userController := controller.NewUserController(userService)
+	creatorController := controller.NewCreatorController(creatorService, socialProfileService, workLinkService)
 
 	// Auth middleware
-	requireInvestor := middleware.RequireSession(config.Investor, config.InvestorSessionCookie, sessionService)
+	requireSession := middleware.RequireSession(config.AppUserType, config.SessionCookie, sessionService)
 
 	// Router
 	r := gin.Default()
+	r.Static(config.MediaRoutePath, fromProjectRoot(cfg.Storage.LocalDir))
 
 	api := r.Group(config.APIPrefix)
 	{
-		investor := api.Group("/investor")
-		{
-			auth := investor.Group("/auth")
-			auth.POST("/otp/send", authControl.SendInvestorOTP)
-			auth.POST("/otp/verify", authControl.VerifyInvestorOTP)
-			auth.POST("/logout", requireInvestor, authControl.InvestorLogout)
+		auth := api.Group("/auth")
+		auth.POST("/otp/send", authController.SendOTP)
+		auth.POST("/otp/verify", authController.VerifyOTP)
+		auth.POST("/logout", requireSession, authController.Logout)
 
-			investor.POST("/user", requireInvestor, investorController.CreateUser)
-			investor.GET("/me", requireInvestor, authControl.GetMe)
+		api.GET("/me", requireSession, authController.GetMe)
+		api.GET("/categories", creatorController.ListCategories)
 
-			contacts := investor.Group("/contacts", requireInvestor)
-			contacts.POST("/otp/send", contactController.SendOTPCode)
-			contacts.POST("/otp/verify", contactController.VerifyOTPCode)
-		}
+		contacts := api.Group("/contacts", requireSession)
+		contacts.POST("/otp/send", contactController.SendOTPCode)
+		contacts.POST("/otp/verify", contactController.VerifyOTPCode)
 
+		users := api.Group("/users", requireSession)
+		users.GET("/username-availability", userController.UsernameAvailability)
+		users.GET("/me/profile", userController.GetProfile)
+		users.PUT("/me", userController.UpdateUser)
+		users.POST("/me/photo", userController.UploadPhoto)
+
+		creators := api.Group("/creators", requireSession)
+		creators.POST("", creatorController.CreateCreatorProfile)
+		creators.PUT("/me", creatorController.UpdateCreatorProfile)
+		creators.POST("/me/social-profiles", creatorController.CreateSocialProfile)
+		creators.PUT("/me/social-profiles/:id", creatorController.UpdateSocialProfile)
+		creators.DELETE("/me/social-profiles/:id", creatorController.DeleteSocialProfile)
+		creators.POST("/me/work-links", creatorController.CreateWorkLink)
+		creators.PUT("/me/work-links/:id", creatorController.UpdateWorkLink)
+		creators.DELETE("/me/work-links/:id", creatorController.DeleteWorkLink)
 	}
 
 	log.Printf("starting server on :%s (env: %s)", cfg.Server.Port, cfg.Server.Env)

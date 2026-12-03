@@ -1,19 +1,17 @@
 # Data model
 
-**Status:** Current · **Last reviewed:** 2026-12-02
+**Status:** Current · **Last reviewed:** 2026-12-04
 
-The product-level entities, how they relate, and the lifecycle of each status field. Everything in
-section 1 is **Proposed** for V1 and not built. Column-level detail will live in the backend models
-once built. Section 4 lists the FilmXFund entities that still exist in code.
+The product-level entities, how they relate, and the lifecycle of each status field. Users, creators,
+their links and categories are built (milestone 1, API only); everything else in section 1 is
+**Proposed**. Column-level detail lives in the backend models (`backend/internal/user/models`).
 
-## 1. Entities (V1, proposed)
+## 1. Entities (V1)
 
 ```
-user ──1:1── profile
-  │
-  ├──1:N── creator_application ──(approved)──▶ grants creator privileges
-  │
-  ├──1:1── creator_profile (once approved)
+user ──0..1── creator ──N:M── category
+  │              ├──1:N── creator_social_profile
+  │              └──1:N── creator_work_link
   │
   ├──1:N── video ──1:N── comment
   │          │
@@ -25,10 +23,12 @@ user ──1:1── profile
 
 | Entity | Purpose | Key fields |
 | --- | --- | --- |
-| **User** | One account per person | verified phone number and/or email, account status, creator privileges (yes/no) |
-| **Profile** | What others see of any user | name, username, photo, bio, creator categories (one or more), social media profiles (platform, link), work links (link, optional title) |
-| **Creator application** | A request for creator privileges | category, bio and experience, links, work samples, optional introduction video, status, decision reason, reviewed by |
-| **Creator profile** | The public creator page | category, professional bio, showreel, external links, published videos |
+| **User** (built) | One account per person; every user can watch and interact | verified phone number (E.164) and optional verified email, username (unique, lower-case), first name, last name (optional), bio, photo, account status |
+| **Creator** (built) | A user's creator application and, once approved, their creator privileges. At most one per user; created when they apply, so becoming a creator never changes the user row | status (§2.2), review note, submitted at, reviewed at |
+| **Category** (built) | A creator category, such as Acting. Kept in the database so the list can change without a release | slug, name, sort order, active |
+| **Creator social profile** (built) | A link to one of the creator's social media profiles | platform (Instagram, YouTube, Facebook, X, LinkedIn, Other), link, position |
+| **Creator work link** (built) | A link to a video of the creator's best work | link, optional title, thumbnail (YouTube), position |
+| **Creator profile** (proposed) | The public creator page, once approved | showreel, published posts |
 | **Post** | One published or draft piece of content. A post is a photo or a video ([ADR 0010](decisions/0010-creator-signup-and-milestone-1-scope.md)) | media type, creator, title, description, thumbnail, content type, language, duration (and its band), visibility, processing status, publication status, published at |
 | **Follow** | A user following a creator | follower, creator, created at |
 | **Like**, **Save** | A user's reaction / bookmark on a video | user, video, created at |
@@ -75,6 +75,8 @@ SUBMITTED ──▶ APPROVED
 | `CHANGES_REQUESTED` | Returned for more information; the applicant edits and resubmits | Platform team |
 | `APPROVED` | Creator privileges granted | Platform team |
 | `REJECTED` | Not accepted; the reason is shown to the applicant | Platform team |
+| `DEACTIVATED` | The creator went back to being a regular user (not built yet) | Creator |
+| `REVOKED` | The platform team removed creator privileges (CRE-010, not built yet) | Platform team |
 
 Whether and when a rejected user may apply again is open ([OQ-021](open-questions.md)).
 
@@ -118,7 +120,7 @@ moderation check is open ([OQ-017](open-questions.md)).
 
 ## 4. In code today
 
-| Table | Was | Status |
-| --- | --- | --- |
-| `investor_users` | Investor accounts | Still used by login; becomes the single user table (rename open, [OQ-014](open-questions.md)). Its `kyc_status` column is no longer used. |
-| `partner_users`, `organizations`, `kyc`, `verification_cases`, `verification_documents` | Partner accounts and organization verification | Removed from the code 2026-12-02 ([ADR 0007](decisions/0007-pivot-to-film-social-video-platform.md), [ADR 0008](decisions/0008-one-app-and-admin-panel.md)). The tables may still exist in a database until they are dropped. |
+| Table | Status |
+| --- | --- |
+| `users`, `creators`, `creator_social_profiles`, `creator_work_links`, `categories`, `creator_categories` | Built 2026-12-04 (milestone 1). Deleting a user deletes their creator data. |
+| `investor_users` and the FilmXFund tables (`partner_users`, `organizations`, `kyc`, `verification_cases`, `verification_documents`) | Removed from the code; dropped from the local development database on 2026-12-04. |

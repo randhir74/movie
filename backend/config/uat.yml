@@ -27,8 +27,6 @@ redis:
   password: $REDIS_PASSWORD
   db: $REDIS_DB
 
-decentro:
-  base_url: $BASE_URL #	https://in.staging.decentro.tech
 
 auth:
   otp_ttl_seconds: $AUTH_OTP_TTL_SECONDS                          # default 300
@@ -36,4 +34,9 @@ auth:
   otp_max_attempts: $AUTH_OTP_MAX_ATTEMPTS                        # default 5
   session_ttl_hours: $AUTH_SESSION_TTL_HOURS                      # default 168
   use_default_otp: false
+  allowed_phone_regions: [IN]   # ISO 3166 country codes that can sign up (OQ-026)
   secure_cookies: true
+
+storage:
+  local_dir: $STORAGE_LOCAL_DIR
+  public_base_url: $STORAGE_PUBLIC_BASE_URL

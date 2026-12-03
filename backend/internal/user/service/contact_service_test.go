@@ -61,20 +61,20 @@ func (f *fakeSessionUpdater) UpdateUserSessions(_ context.Context, _, _ string, 
 
 func newTestContactService(portal *fakePortalAccount, sessions *fakeSessionUpdater) (*ContactService, *fakeOTPCodes) {
 	codes := &fakeOTPCodes{acceptedOTP: config.DefaultOTP}
-	portals := map[string]PortalAccount{config.Investor: portal}
-	return NewContactService(codes, portals, sessions), codes
+	portals := map[string]PortalAccount{config.AppUserType: portal}
+	return NewContactService(codes, portals, sessions, testPhoneNormalizer()), codes
 }
 
-func investorSessionWithEmail() *models.UserSession {
-	return &models.UserSession{UserType: config.Investor, ProfileID: "investor-1", Email: "investor@example.com"}
+func userSessionWithEmail() *models.UserSession {
+	return &models.UserSession{UserType: config.AppUserType, UserID: "user-1", Email: "asha@example.com"}
 }
 
 func TestAddContactAttachesPhoneAndUpdatesSessions(t *testing.T) {
 	ctx := context.Background()
 	portal := &fakePortalAccount{}
-	otherSession := investorSessionWithEmail()
+	otherSession := userSessionWithEmail()
 	svc, codes := newTestContactService(portal, &fakeSessionUpdater{sessions: []*models.UserSession{otherSession}})
-	sess := investorSessionWithEmail()
+	sess := userSessionWithEmail()
 
 	if err := svc.SendOTPCode(ctx, sess, "9876543210", ""); err != nil {
 		t.Fatal(err)
@@ -103,7 +103,7 @@ func TestAddContactRefusesATypeTheAccountAlreadyHas(t *testing.T) {
 	ctx := context.Background()
 	portal := &fakePortalAccount{}
 	svc, codes := newTestContactService(portal, &fakeSessionUpdater{})
-	sess := investorSessionWithEmail()
+	sess := userSessionWithEmail()
 
 	if err := svc.SendOTPCode(ctx, sess, "", "other@example.com"); !errors.Is(err, apperrors.ErrContactAlreadySet) {
 		t.Errorf("SendOTPCode: err = %v, want ErrContactAlreadySet", err)
@@ -120,7 +120,7 @@ func TestAddContactWithWrongCodeAttachesNothing(t *testing.T) {
 	portal := &fakePortalAccount{}
 	svc, _ := newTestContactService(portal, &fakeSessionUpdater{})
 
-	_, err := svc.VerifyOTPCode(context.Background(), investorSessionWithEmail(), "9876543210", "", "000000")
+	_, err := svc.VerifyOTPCode(context.Background(), userSessionWithEmail(), "9876543210", "", "000000")
 	if !errors.Is(err, apperrors.ErrInvalidOTP) {
 		t.Fatalf("err = %v, want ErrInvalidOTP", err)
 	}
@@ -133,7 +133,7 @@ func TestAddContactOwnedByAnotherAccountIsRefused(t *testing.T) {
 	inUse := &apperrors.ContactInUseError{ContactLabel: "mobile number"}
 	svc, _ := newTestContactService(&fakePortalAccount{attachErr: inUse}, &fakeSessionUpdater{})
 
-	_, err := svc.VerifyOTPCode(context.Background(), investorSessionWithEmail(), "9876543210", "", config.DefaultOTP)
+	_, err := svc.VerifyOTPCode(context.Background(), userSessionWithEmail(), "9876543210", "", config.DefaultOTP)
 	if !errors.Is(err, apperrors.ErrContactInUse) {
 		t.Fatalf("err = %v, want ErrContactInUse", err)
 	}

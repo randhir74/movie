@@ -9,9 +9,21 @@ var (
 	// Input errors
 	ErrInvalidInput = errors.New("invalid input")
 
-	// Profile errors
-	ErrProfileExists    = errors.New("user details are already set")
-	ErrInvestorNotFound = errors.New("investor not found")
+	// User errors
+	ErrUserNotFound       = errors.New("user not found")
+	ErrUsernameTaken      = errors.New("this username is taken")
+	ErrProfileIncomplete  = errors.New("add your name and username before applying as a creator")
+	ErrPhotoTooLarge      = errors.New("the photo must be 5 MB or smaller")
+	ErrUnsupportedPhoto   = errors.New("the photo must be a JPEG, PNG or WebP image")
+	ErrUnsupportedCountry = errors.New("mobile numbers from this country can't sign up yet")
+
+	// Creator errors
+	ErrCreatorExists      = errors.New("you have already applied as a creator")
+	ErrCreatorNotFound    = errors.New("you haven't applied as a creator yet")
+	ErrCreatorNotEditable = errors.New("this creator profile can't be changed in its current status")
+	ErrLinkNotFound       = errors.New("link not found")
+	ErrLinkLimitReached   = errors.New("you've reached the maximum number of links")
+	ErrLastLinkRequired   = errors.New("keep at least one social profile or work link so we can review your work")
 
 	// Contact errors
 	ErrContactInUse      = errors.New("email or phone number already in use")

@@ -10,14 +10,15 @@
      .btn + one variant (.btn-primary | .btn-secondary | .btn-ghost)
      + optional size (.btn-lg | .btn-sm; default is medium) */
   .btn {
-    @apply inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-sm px-5 type-label whitespace-nowrap transition-colors select-none;
+    @apply inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md px-5 type-label font-semibold whitespace-nowrap transition-colors select-none;
     @apply disabled:pointer-events-none aria-disabled:pointer-events-none;
     & svg {
       @apply size-4 shrink-0;
     }
   }
   .btn-lg {
-    @apply h-12 px-6;
+    @apply h-[3.25rem] px-6 type-body;
+    font-weight: 600;
   }
   .btn-sm {
     @apply h-8 px-3 type-label-s;
@@ -27,8 +28,12 @@
     @apply disabled:bg-elevated disabled:text-fg-subtle aria-disabled:bg-elevated aria-disabled:text-fg-subtle;
   }
   .btn-secondary {
-    @apply border border-line-strong text-fg hover:bg-elevated;
+    @apply border border-line text-fg hover:border-line-strong hover:bg-elevated;
     @apply disabled:border-line disabled:text-fg-subtle aria-disabled:border-line aria-disabled:text-fg-subtle;
+  }
+  /* Filled quiet surface: secondary actions like "Edit profile". */
+  .btn-tonal {
+    @apply bg-surface text-fg hover:bg-elevated active:bg-line;
   }
   .btn-ghost {
     @apply text-fg hover:bg-surface;
@@ -42,7 +47,7 @@
 
   /* ---------- Card / panel surface ---------- */
   .card {
-    @apply rounded-md border border-line bg-surface;
+    @apply rounded-lg border border-line bg-surface;
   }
 
   /* ---------- Form fields ----------
@@ -54,7 +59,7 @@
      <div class="field-group"><span>+91</span><input class="field-group-input" /></div> */
   .field,
   .field-group {
-    @apply h-12 w-full rounded-sm border border-line bg-surface type-body text-fg transition-colors;
+    @apply h-12 w-full rounded-md border border-line bg-surface type-body text-fg transition-colors;
   }
   /* State rules are written out in priority order (later wins): focus < error. */
   .field {
@@ -63,7 +68,7 @@
       @apply border-gold outline-none;
     }
     &[aria-invalid="true"] {
-      @apply border-danger;
+      @apply border-danger-fg bg-tint-danger;
     }
     &:disabled {
       @apply bg-sunken text-fg-subtle;
@@ -75,14 +80,26 @@
       @apply border-gold;
     }
     &:has([aria-invalid="true"]) {
-      @apply border-danger;
+      @apply border-danger-fg bg-tint-danger;
     }
   }
   .field-group-input {
     @apply h-full min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-subtle;
   }
+  /* A native <select> inside a field group, e.g. the country code picker. */
+  .field-group-select {
+    @apply h-full cursor-pointer appearance-none bg-transparent pr-6 text-fg outline-none;
+    & option {
+      @apply bg-elevated text-fg;
+    }
+  }
+  /* Multi-line text input (bio). Same states as .field. */
+  .field-multiline {
+    @apply h-auto min-h-28 resize-y py-3 leading-relaxed;
+  }
+  /* Labels are uppercase and quiet, like a call sheet: MOBILE NUMBER, BIO. */
   .field-label {
-    @apply type-label text-fg;
+    @apply type-overline text-fg-muted;
   }
   .field-hint {
     @apply flex gap-2 type-body-s text-fg-subtle;
@@ -97,7 +114,7 @@
 
   /* ---------- One-time code digit box ---------- */
   .otp-digit {
-    @apply h-14 w-12 rounded-sm border border-line bg-surface text-center type-data-l text-fg caret-gold transition-colors sm:h-16 sm:w-14;
+    @apply h-14 w-full min-w-0 flex-1 rounded-md border border-line bg-surface text-center type-data-l text-fg caret-gold transition-colors;
     /* Priority (later wins): filled < focus < error. */
     &[data-filled] {
       @apply border-line-strong;
@@ -106,7 +123,7 @@
       @apply border-gold outline-none;
     }
     &[aria-invalid="true"] {
-      @apply border-danger;
+      @apply border-danger-fg bg-tint-danger text-danger-fg;
     }
   }
 
@@ -140,10 +157,13 @@
   .notice-positive {
     @apply bg-tint-positive text-positive-fg;
   }
+  .notice-info {
+    @apply border border-info/40 bg-tint-info text-info-fg;
+  }
 
   /* ---------- Badge (status pill) ---------- */
   .badge {
-    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 type-label-s whitespace-nowrap;
+    @apply inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 type-overline whitespace-nowrap;
   }
   .badge svg {
     @apply size-3.5 shrink-0;
@@ -163,9 +183,27 @@
   .badge-info {
     @apply bg-tint-info text-info-fg;
   }
+  /* Quiet tag: categories, statuses that need no attention. */
+  .badge-outline {
+    @apply border border-line bg-surface text-fg-muted;
+  }
 
-  /* ---------- Poster card (key-art placeholder) ---------- */
-  .poster-card {
-    @apply flex aspect-2/3 flex-col justify-end gap-1 rounded-sm border border-line-strong bg-linear-to-b from-elevated to-sunken p-5 shadow-2xl shadow-black/60;
+  /* ---------- Chip (toggleable choice, e.g. a creator category) ----------
+     <button class="chip" aria-pressed="true">Acting</button> */
+  .chip {
+    @apply inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-line bg-surface px-3 type-label text-fg-muted transition-colors select-none;
+    @apply hover:border-line-strong hover:text-fg;
+    @apply disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:text-fg-muted;
+    & svg {
+      @apply size-4 shrink-0;
+    }
+    &[aria-pressed="true"] {
+      @apply border-gold bg-elevated text-fg;
+    }
+  }
+
+  /* ---------- Avatar (round profile photo or initials) ---------- */
+  .avatar {
+    @apply relative grid shrink-0 place-items-center overflow-hidden rounded-full border border-line-strong bg-elevated type-h3 text-fg-muted;
   }
 }

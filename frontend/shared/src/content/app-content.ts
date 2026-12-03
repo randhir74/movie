@@ -7,7 +7,7 @@ export const appContent = {
   },
   error: {
     title: "Something went wrong.",
-    description: "We couldn’t load this page. No transactions were affected. Please try again.",
+    description: "We couldn’t load this page. Please try again.",
     action: "Try again",
   },
   placeholder: {

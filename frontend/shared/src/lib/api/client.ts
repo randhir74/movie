@@ -72,10 +72,21 @@ export function buildInit({ method = "GET", body, signal, headers }: RequestOpti
   };
 }
 
-/** `path` is relative to `/api`, e.g. `apiFetch("/investor/me")`. */
+/** `path` is relative to `/api`, e.g. `apiFetch("/me")`. */
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const response = await fetch(`/api${path}`, {
     ...buildInit(options),
+    credentials: "same-origin",
+  });
+  return parseResponse<T>(response);
+}
+
+/** Sends a multipart form (e.g. a photo upload) to `/api{path}` with POST. */
+export async function apiUpload<T>(path: string, formData: FormData): Promise<T> {
+  const response = await fetch(`/api${path}`, {
+    method: "POST",
+    body: formData,
+    headers: { Accept: "application/json" },
     credentials: "same-origin",
   });
   return parseResponse<T>(response);

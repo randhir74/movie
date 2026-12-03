@@ -1,81 +1,62 @@
 /*
- * One utility per Figma text style. Each sets family, size, line-height,
+ * One utility per text style in the design system. Each sets family, size, line-height,
  * tracking and weight — add a color separately: <h1 class="type-h1 text-fg">.
  *
  * Large styles scale down on small screens automatically, so a single class
  * works on mobile and desktop. Works with variants: md:type-h2.
  */
 
-/* ---------- Editorial (DM Serif Display) ---------- */
+/* ---------- Editorial (Newsreader) ---------- */
 
 @utility type-display-xl {
   font-family: var(--font-serif);
   font-size: 2.75rem; /* 44 */
-  line-height: 3rem;
-  letter-spacing: -0.03125rem;
+  line-height: 3.125rem;
+  letter-spacing: -0.02em;
   @variant lg {
-    font-size: 5rem; /* 80 */
-    line-height: 5.25rem;
-    letter-spacing: -0.09375rem;
+    font-size: 4.5rem; /* 72 */
+    line-height: 4.875rem;
   }
 }
 
 @utility type-display-l {
   font-family: var(--font-serif);
-  font-size: 2.5rem; /* 40 */
+  font-size: 2.25rem; /* 36 */
   line-height: 2.75rem;
-  letter-spacing: -0.03125rem;
+  letter-spacing: -0.01em;
   @variant lg {
-    font-size: 3.75rem; /* 60 */
+    font-size: 3.5rem; /* 56 */
     line-height: 4rem;
-    letter-spacing: -0.0625rem;
+    letter-spacing: -0.02em;
   }
 }
 
 @utility type-h1 {
   font-family: var(--font-serif);
-  font-size: 2rem; /* 32 */
-  line-height: 2.375rem;
-  letter-spacing: -0.015625rem;
+  font-size: 1.75rem; /* 28 */
+  line-height: 2.25rem;
+  letter-spacing: -0.01em;
   @variant lg {
-    font-size: 2.75rem; /* 44 */
-    line-height: 3.125rem;
-    letter-spacing: -0.03125rem;
+    font-size: 2.5rem; /* 40 */
+    line-height: 3rem;
+    letter-spacing: -0.015em;
   }
 }
 
 @utility type-h2 {
   font-family: var(--font-serif);
-  font-size: 1.625rem; /* 26 */
-  line-height: 2rem;
-  @variant lg {
-    font-size: 2rem; /* 32 */
-    line-height: 2.375rem;
-    letter-spacing: -0.015625rem;
-  }
-}
-
-@utility type-film-l {
-  font-family: var(--font-serif);
   font-size: 1.75rem; /* 28 */
-  line-height: 2rem;
+  line-height: 2.25rem;
 }
 
-@utility type-film-m {
+@utility type-h3 {
   font-family: var(--font-serif);
   font-size: 1.25rem; /* 20 */
-  line-height: 1.5rem;
+  line-height: 1.75rem;
+  font-weight: 500;
 }
 
 /* ---------- Interface (Inter) ---------- */
-
-@utility type-h3 {
-  font-family: var(--font-sans);
-  font-size: 1.25rem; /* 20 */
-  line-height: 1.75rem;
-  letter-spacing: -0.0125rem;
-  font-weight: 600;
-}
 
 @utility type-h4 {
   font-family: var(--font-sans);
@@ -117,17 +98,17 @@
   font-weight: 500;
 }
 
-/* Small caps-style eyebrow above section titles */
+/* Uppercase label: field labels, step names, status stamps */
 @utility type-overline {
   font-family: var(--font-sans);
-  font-size: 0.6875rem; /* 11 */
+  font-size: 0.75rem; /* 12 */
   line-height: 1rem;
-  letter-spacing: 0.1rem;
+  letter-spacing: 0.06em;
   font-weight: 600;
   text-transform: uppercase;
 }
 
-/* ---------- Financial figures (tabular so columns align) ---------- */
+/* ---------- Figures (tabular so digits align) ---------- */
 
 @utility type-data-xl {
   font-family: var(--font-sans);
@@ -159,7 +140,16 @@
 
 @utility type-wordmark {
   font-family: var(--font-serif);
+  font-size: 1.375rem; /* 22 */
+  line-height: 1.75rem;
+  letter-spacing: -0.01em;
+}
+
+/* Larger italic wordmark in the signed-in app header. */
+@utility type-wordmark-header {
+  font-family: var(--font-serif);
   font-size: 1.75rem; /* 28 */
-  line-height: 2rem;
-  letter-spacing: -0.02rem;
+  line-height: 2.25rem;
+  letter-spacing: -0.01em;
+  font-style: italic;
 }

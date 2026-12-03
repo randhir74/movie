@@ -16,16 +16,17 @@ type ContactService struct {
 	otpCodes otpCodes
 	portals  map[string]PortalAccount
 	sessions sessionUpdater
+	contacts contactResolver
 }
 
-func NewContactService(otpCodes otpCodes, portals map[string]PortalAccount, sessions sessionUpdater) *ContactService {
-	return &ContactService{otpCodes: otpCodes, portals: portals, sessions: sessions}
+func NewContactService(otpCodes otpCodes, portals map[string]PortalAccount, sessions sessionUpdater, phones phoneNormalizer) *ContactService {
+	return &ContactService{otpCodes: otpCodes, portals: portals, sessions: sessions, contacts: contactResolver{phones: phones}}
 }
 
 // SendOTPCode sends a code to the contact being added. Returns ErrContactAlreadySet
 // if the account already has a contact of that type.
 func (s *ContactService) SendOTPCode(ctx context.Context, sess *models.UserSession, rawPhone, rawEmail string) error {
-	contact, err := resolveContact(rawPhone, rawEmail)
+	contact, err := s.contacts.resolve(rawPhone, rawEmail)
 	if err != nil {
 		return err
 	}
@@ -37,13 +38,13 @@ func (s *ContactService) SendOTPCode(ctx context.Context, sess *models.UserSessi
 
 // VerifyOTPCode checks the code and attaches the contact to the account, then
 // updates all of the user's sessions. Returns ContactInUseError if another
-// account on the portal already has the contact; accounts are never merged.
+// user already has the contact; accounts are never merged.
 func (s *ContactService) VerifyOTPCode(ctx context.Context, sess *models.UserSession, rawPhone, rawEmail, otp string) (*models.UserSession, error) {
 	portal, ok := s.portals[sess.UserType]
 	if !ok {
 		return nil, apperrors.ErrPortalMismatch
 	}
-	contact, err := resolveContact(rawPhone, rawEmail)
+	contact, err := s.contacts.resolve(rawPhone, rawEmail)
 	if err != nil {
 		return nil, err
 	}
@@ -53,14 +54,14 @@ func (s *ContactService) VerifyOTPCode(ctx context.Context, sess *models.UserSes
 	if err := s.otpCodes.Verify(ctx, sess.UserType, config.OTPPurposeAddContact, contact, otp); err != nil {
 		return nil, err
 	}
-	if err := portal.AttachContact(ctx, sess.ProfileID, contact); err != nil {
+	if err := portal.AttachContact(ctx, sess.UserID, contact); err != nil {
 		return nil, err
 	}
 
 	setContact := func(userSession *models.UserSession) { setContactOnSession(userSession, contact) }
-	if err := s.sessions.UpdateUserSessions(ctx, sess.UserType, sess.ProfileID, setContact); err != nil {
+	if err := s.sessions.UpdateUserSessions(ctx, sess.UserType, sess.UserID, setContact); err != nil {
 		// The DB is already updated; the contact shows up in /me after the next login.
-		log.Printf("[CONTACT] failed to update sessions for %s user %s: %v", sess.UserType, sess.ProfileID, err)
+		log.Printf("[CONTACT] failed to update sessions for %s user %s: %v", sess.UserType, sess.UserID, err)
 	}
 	updated := *sess
 	setContact(&updated)

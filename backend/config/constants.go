@@ -25,7 +25,8 @@ const (
 	GoModFile   = "go.mod"
 
 	// HTTP
-	APIPrefix = "/api"
+	APIPrefix      = "/api"
+	MediaRoutePath = "/media" // uploaded files are served here from storage.local_dir
 
 	// Startup timeouts
 	DBConnectTimeout    = 30 * time.Second
@@ -51,7 +52,7 @@ var PGLocalHosts = []string{"localhost", "127.0.0.1"}
 
 // Session
 const (
-	InvestorSessionCookie  = "inv_session_id"
+	SessionCookie          = "session_id"
 	CookiePath             = "/"
 	SessionKeyPrefix       = "session:"       // session:{sessionID} -> UserSession JSON
 	UserSessionsKeyPrefix  = "user_sessions:" // user_sessions:{userType}:{userID} -> SET of session IDs
@@ -68,7 +69,6 @@ const (
 	OTPCooldownKeyPrefix            = "otp_cooldown:"
 	OTPDigits                       = 6
 	DefaultOTP                      = "123456" // used only when auth.use_default_otp is true
-	MaxNameLength                   = 100
 	DefaultOTPTTLSeconds            = 300
 	DefaultOTPResendCooldownSeconds = 30
 	DefaultOTPMaxAttempts           = 5
@@ -83,8 +83,7 @@ const (
 
 // Phone numbers
 const (
-	DefaultCountryCode = "91" // numbers without a country code are Indian
-	IndianMobileStarts = "6789"
+	DefaultPhoneRegion = "IN" // numbers typed without a "+" country code are read as this country's
 )
 
 // Login targets
@@ -93,9 +92,9 @@ const (
 	PhoneNumber = "phone_number"
 )
 
-// User types
+// User types: scope OTP codes and sessions. Filmera has one app, so one type.
 const (
-	Investor = "investor"
+	AppUserType = "user"
 )
 
 // Account statuses
@@ -103,6 +102,85 @@ const (
 	StatusActive    = "active"
 	StatusSuspended = "suspended"
 	StatusDeleted   = "deleted"
+)
+
+// Profile rules (PROF-001, PROF-010, PROF-011)
+const (
+	MaxNameLength     = 100
+	MinUsernameLength = 3
+	MaxUsernameLength = 30
+	UsernamePattern   = `^[a-z0-9._]+$` // usernames are stored lower-case
+	UsernamePrefix    = "@"             // stripped if the user types it
+	MaxBioLength      = 300
+)
+
+// Profile photos (PROF-012)
+const (
+	MaxPhotoBytes       = 5 << 20 // 5 MB
+	PhotoFormField      = "photo"
+	PhotoKeyPrefix      = "profile-photos/" // storage key: profile-photos/{userID}/{fileID}{ext}
+	ContentSniffLength  = 512               // bytes http.DetectContentType looks at
+	MultipartFormMemory = 1 << 20           // form bytes kept in memory; the rest spills to temp files
+)
+
+// PhotoExtensions maps each accepted photo type to its file extension.
+var PhotoExtensions = map[string]string{
+	"image/jpeg": ".jpg",
+	"image/png":  ".png",
+	"image/webp": ".webp",
+}
+
+// Creator profile rules (PROF-009, PROF-017, PROF-018)
+const (
+	MaxCreatorCategories = 3
+	MaxSocialProfiles    = 6
+	MaxWorkLinks         = 5
+	MaxLinkTitleLength   = 100
+	MaxURLLength         = 2048
+	SecureURLScheme      = "https"
+)
+
+// Creator application statuses (data model §2.2)
+const (
+	CreatorStatusSubmitted        = "SUBMITTED"
+	CreatorStatusChangesRequested = "CHANGES_REQUESTED"
+	CreatorStatusApproved         = "APPROVED"
+	CreatorStatusRejected         = "REJECTED"
+	CreatorStatusDeactivated      = "DEACTIVATED" // the creator went back to being a regular user
+	CreatorStatusRevoked          = "REVOKED"     // the platform team removed creator privileges
+)
+
+// EditableCreatorStatuses are the statuses in which a creator can change their
+// categories and links.
+var EditableCreatorStatuses = []string{CreatorStatusSubmitted, CreatorStatusChangesRequested, CreatorStatusApproved}
+
+// Social platforms a creator can link (PROF-015)
+const (
+	PlatformInstagram = "INSTAGRAM"
+	PlatformYouTube   = "YOUTUBE"
+	PlatformFacebook  = "FACEBOOK"
+	PlatformX         = "X"
+	PlatformLinkedIn  = "LINKEDIN"
+	PlatformOther     = "OTHER"
+)
+
+var SocialPlatforms = []string{PlatformInstagram, PlatformYouTube, PlatformFacebook, PlatformX, PlatformLinkedIn, PlatformOther}
+
+// YouTube work links get a thumbnail from YouTube's public image host.
+const (
+	YouTubeThumbnailURLFormat = "https://img.youtube.com/vi/%s/hqdefault.jpg"
+	YouTubeVideoIDPattern     = `^[A-Za-z0-9_-]{11}$`
+	YouTubeWatchPath          = "/watch"
+	YouTubeVideoIDQueryParam  = "v"
+)
+
+// YouTubeHosts are the hosts whose links are YouTube videos. The value says
+// where the video ID is: in the "v" query parameter or as the path segment after
+// one of YouTubeIDPathPrefixes.
+var (
+	YouTubeHosts          = []string{"youtube.com", "www.youtube.com", "m.youtube.com"}
+	YouTubeShortHost      = "youtu.be"
+	YouTubeIDPathPrefixes = []string{"/shorts/", "/embed/", "/live/"}
 )
 
 // Crypto

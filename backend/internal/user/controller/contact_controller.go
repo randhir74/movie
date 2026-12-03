@@ -14,8 +14,7 @@ import (
 )
 
 // ContactController lets a signed-in user add the phone number or email their
-// account is missing. The portal comes from the session, which the route's
-// RequireSession middleware has already checked.
+// account is missing.
 type ContactController struct {
 	contactService *service.ContactService
 	cfg            config.AuthConfig
@@ -25,7 +24,7 @@ func NewContactController(contactService *service.ContactService, cfg config.Aut
 	return &ContactController{contactService: contactService, cfg: cfg}
 }
 
-// SendCode: POST /{portal}/contacts/otp/send
+// SendOTPCode: POST /contacts/otp/send
 func (ctrl *ContactController) SendOTPCode(c *gin.Context) {
 	var req dto.SendOTPRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -48,7 +47,7 @@ func (ctrl *ContactController) SendOTPCode(c *gin.Context) {
 	c.JSON(http.StatusOK, newSendOTPResponse(ctrl.cfg))
 }
 
-// VerifyOTPCode: POST /{portal}/contacts/otp/verify. Responds with the updated /me.
+// VerifyOTPCode: POST /contacts/otp/verify. Responds with the updated /me.
 func (ctrl *ContactController) VerifyOTPCode(c *gin.Context) {
 	var req dto.VerifyOTPRequest
 	if err := c.ShouldBindJSON(&req); err != nil {

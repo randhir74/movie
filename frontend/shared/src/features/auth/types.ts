@@ -2,7 +2,7 @@
 
 export type AccountStatus = "active" | "suspended" | "deleted";
 
-/** Which contact a login screen asks for. The investor portal uses the mobile number. */
+/** Which contact the login screen asks for. The app uses the mobile number. */
 export type LoginContactType = "phone" | "email";
 
 /** The contact an OTP is sent to: one of the two, never both. */
@@ -25,15 +25,24 @@ export interface VerifyOtpResponse {
   is_new_user: boolean;
 }
 
+/** Mirrors config.CreatorStatus* in backend/config/constants.go. */
+export type CreatorStatus =
+  "SUBMITTED" | "CHANGES_REQUESTED" | "APPROVED" | "REJECTED" | "DEACTIVATED" | "REVOKED";
+
 export interface Me {
-  profile_id: string;
+  user_id: string;
   /** E.164, e.g. "+919876543210". Empty until the user verifies a mobile number. */
   phone_number: string;
   /** Empty until the user verifies an email. */
   email: string;
-  /** Empty until the user has finished signup. */
+  /** Empty until the user has finished step 1 of profile setup. */
+  username: string;
   first_name: string;
   last_name: string;
+  /** Empty until the user uploads a photo. */
+  photo_url: string;
+  /** Empty until the user applies as a creator. */
+  creator_status: CreatorStatus | "";
   status: AccountStatus;
   created_at: string;
 }

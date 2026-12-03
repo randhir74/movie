@@ -1,11 +1,11 @@
-/**
- * Paths every portal app has. Use these instead of string literals; app-only
- * paths (e.g. the investor's /signup) live in that app's src/config/routes.ts.
- */
+/** Paths in the app. Use these instead of string literals. */
 export const routes = {
   home: "/",
   login: "/login",
-  dashboard: "/dashboard",
+  /** First-login profile setup; completing it submits the creator application. */
+  setup: "/setup",
+  profile: "/profile",
+  editProfile: "/profile/edit",
 
   legal: {
     terms: "/terms",
@@ -13,16 +13,14 @@ export const routes = {
   },
 } as const;
 
-/**
- * Each portal is its own app with its own session cookie, set HttpOnly by the
- * Go backend (see backend/config/constants.go). The frontend only checks for
- * presence. The key is also the portal's segment in the API: /api/{portal}/…
- */
-export const portals = {
-  investor: { cookie: "inv_session_id" },
-} as const;
+/** Where a signed-in user lands after login. */
+export const SIGNED_IN_HOME = routes.profile;
 
-export type Portal = keyof typeof portals;
+/**
+ * The session cookie, set HttpOnly by the Go backend (config.SessionCookie in
+ * backend/config/constants.go). The frontend only checks that it is present.
+ */
+export const SESSION_COOKIE = "session_id";
 
 /** Query parameter that carries the page to return to after login. */
 export const REDIRECT_QUERY_PARAM = "next";

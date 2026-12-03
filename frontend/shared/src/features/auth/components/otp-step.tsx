@@ -1,14 +1,14 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, Clock } from "lucide-react";
+import { CircleAlert, CircleCheck, Clock } from "lucide-react";
 import { useId, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
+import { ScreenTopBar } from "@filmxfund/shared/components/layout/screen-top-bar";
 import { Button } from "@filmxfund/shared/components/ui/button";
 import { Notice } from "@filmxfund/shared/components/ui/notice";
 import { OtpInput } from "@filmxfund/shared/components/ui/otp-input";
-import type { Portal } from "@filmxfund/shared/config/routes";
 import { formatCountdown, secondsToMinutes } from "@filmxfund/shared/lib/format";
 import { useCountdown } from "@filmxfund/shared/lib/hooks/use-countdown";
 
@@ -18,12 +18,10 @@ import { authContent } from "../content";
 import { getResendWaitSeconds, getSendOtpErrorMessage, getVerifyOtpErrorMessage } from "../errors";
 import { useSendOtp, useVerifyOtp } from "../hooks";
 import { otpFormSchema, type OtpFormValues } from "../schemas";
-import { AuthHeading } from "./auth-heading";
 
 const content = authContent.otpStep;
 
 export interface OtpStepProps {
-  portal: Portal;
   contact: LoginContact;
   expiresInSeconds?: number;
   resendInSeconds: number;
@@ -35,7 +33,6 @@ export interface OtpStepProps {
 
 /** Step 2: enter the one-time code, with resend once the cooldown ends. */
 export function OtpStep({
-  portal,
   contact,
   expiresInSeconds,
   resendInSeconds,
@@ -43,8 +40,8 @@ export function OtpStep({
   onChangeContact,
   onVerified,
 }: OtpStepProps) {
-  const verifyOtp = useVerifyOtp(portal);
-  const resendOtp = useSendOtp(portal);
+  const verifyOtp = useVerifyOtp();
+  const resendOtp = useSendOtp();
   const resendCountdown = useCountdown(resendInSeconds);
   const [codeExpiresInSeconds, setCodeExpiresInSeconds] = useState(expiresInSeconds);
   const errorMessageId = useId();
@@ -92,27 +89,28 @@ export function OtpStep({
   };
 
   return (
-    <div className="flex flex-col gap-8">
-      <Button variant="ghost" size="sm" onClick={onChangeContact} className="-ml-3 self-start">
-        <ArrowLeft aria-hidden />
-        {content.changeContact[contact.type]}
-      </Button>
+    <div className="flex flex-1 flex-col gap-8">
+      <ScreenTopBar onBack={onChangeContact} backLabel={content.back} />
 
-      <AuthHeading
-        title={content.title}
-        description={
-          <>
-            {content.sentToPrefix(OTP_LENGTH)}
-            <strong className="font-semibold text-fg">{contact.displayValue}</strong>
-            {content.sentToSuffix}
-            {codeExpiresInSeconds !== undefined &&
-              content.expiresIn(secondsToMinutes(codeExpiresInSeconds))}
-          </>
-        }
-      />
+      <header className="flex flex-col gap-2">
+        <h1 className="type-h1 text-fg">{content.title}</h1>
+        <p className="flex flex-wrap items-center gap-x-2 type-body text-fg-muted">
+          {content.sentTo(contact.displayValue)}
+          <span aria-hidden className="text-fg-subtle">
+            ·
+          </span>
+          <button
+            type="button"
+            onClick={onChangeContact}
+            className="underline underline-offset-4 transition-colors hover:text-fg"
+          >
+            {content.changeContact[contact.type]}
+          </button>
+        </p>
+      </header>
 
       <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-6">
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4">
           <Controller
             control={form.control}
             name="otp"
@@ -143,38 +141,46 @@ export function OtpStep({
               {content.codeResent}
             </Notice>
           )}
+
+          <div className="flex justify-center type-body-s">
+            {resendCountdown.isFinished ? (
+              <button
+                type="button"
+                onClick={handleResend}
+                disabled={resendOtp.isPending}
+                className="link type-label disabled:text-fg-subtle"
+              >
+                {resendOtp.isPending ? content.resending : content.resend}
+              </button>
+            ) : (
+              <span
+                className="flex items-center gap-2 text-fg-subtle tabular-nums"
+                aria-live="polite"
+              >
+                <Clock aria-hidden className="size-4" />
+                {content.resendIn(formatCountdown(resendCountdown.secondsRemaining))}
+              </span>
+            )}
+          </div>
         </div>
 
-        <Button
-          type="submit"
-          variant="primary"
-          size="lg"
-          block
-          isLoading={verifyOtp.isPending || isNavigating}
-        >
-          {verifyOtp.isPending ? content.submitting : content.submit}
-          {!verifyOtp.isPending && !isNavigating && <ArrowRight aria-hidden />}
-        </Button>
-      </form>
-
-      <div className="flex items-center justify-between gap-4 type-body-s">
-        <span className="text-fg-subtle">{content.noCodePrompt}</span>
-        {resendCountdown.isFinished ? (
-          <button
-            type="button"
-            onClick={handleResend}
-            disabled={resendOtp.isPending}
-            className="link type-label disabled:text-fg-subtle"
+        <div className="flex flex-col gap-3">
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            block
+            isLoading={verifyOtp.isPending || isNavigating}
           >
-            {resendOtp.isPending ? content.resending : content.resend}
-          </button>
-        ) : (
-          <span className="flex items-center gap-2 text-fg-muted tabular-nums" aria-live="polite">
-            <Clock aria-hidden className="size-4" />
-            {content.resendIn(formatCountdown(resendCountdown.secondsRemaining))}
-          </span>
-        )}
-      </div>
+            {verifyOtp.isPending ? content.submitting : content.submit}
+          </Button>
+          {codeExpiresInSeconds !== undefined && (
+            <p className="text-center type-body-s text-fg-subtle">
+              {content.expiresIn(secondsToMinutes(codeExpiresInSeconds))}
+            </p>
+          )}
+        </div>
+      </form>
     </div>
   );
 }

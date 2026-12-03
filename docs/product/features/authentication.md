@@ -4,7 +4,7 @@
 | --- | --- |
 | **Status** | Filmera single-app login: Proposed · Code: Live as the investor login |
 | **Surfaces** | Filmera app (admin panel sign-in: [ADM-001](administration-and-moderation.md)) |
-| **Last reviewed** | 2026-12-02 |
+| **Last reviewed** | 2026-12-04 |
 | **Related** | [ADR 0002](../decisions/0002-passwordless-otp-login.md) · [ADR 0004](../decisions/0004-verified-contacts-and-primary-identifier-per-portal.md) · [ADR 0008](../decisions/0008-one-app-and-admin-panel.md) · [Profiles](profiles.md) |
 
 ## 1. Overview
@@ -19,8 +19,9 @@ Becoming a creator doesn't create a second account; it adds creator privileges t
 The login screen asks for a **mobile number** ([ADR 0010](../decisions/0010-creator-signup-and-milestone-1-scope.md),
 OQ-011 resolved). The API still accepts email, used later to add a contact (AUTH-015).
 
-> The partner portal was removed on 2026-12-02. The remaining code is the investor login, which is
-> the base for the single app; its `investor` naming is still to be replaced (OQ-014).
+> On 2026-12-04 the investor naming was replaced in the API and the web app: one user type,
+> `/api/auth/*`, the `users` table and the `session_id` cookie. Only the web app's folder name is
+> left (OQ-014).
 
 ## 2. User stories
 
@@ -66,7 +67,7 @@ Account settings ─▶ Add email / mobile number ─▶ Receive code ─▶ Ent
 | ID | Requirement | Status |
 | --- | --- | --- |
 | AUTH-001 | A user logs in or signs up with a contact and a 6-digit one-time code; there are no passwords. | Live (API: phone or email · UI: phone) |
-| AUTH-002 | Indian mobile numbers only for now (+91, 10 digits, starting 6–9). Input accepts pasted formats such as `+91 98765 43210` or `098765 43210`. | Live · to be replaced by AUTH-027 |
+| AUTH-002 | Indian mobile numbers only for now (+91, 10 digits, starting 6–9). Input accepts pasted formats such as `+91 98765 43210` or `098765 43210`. | Replaced by AUTH-027 in the API (2026-12-04) |
 | AUTH-003 | A code expires after **5 minutes**. The expiry shown to the user comes from the API, not from the app. | Live |
 | AUTH-004 | A new code can be requested after **30 seconds**. The screen shows a countdown, then a "Resend code" action. | Live |
 | AUTH-005 | A code allows **5 wrong attempts**. After each wrong attempt the user is told how many remain; after the last, the code is invalidated and a new one must be requested. | Live |
@@ -75,7 +76,7 @@ Account settings ─▶ Add email / mobile number ─▶ Receive code ─▶ Ent
 | AUTH-014 | Verifying a code for a contact that has no account creates a new account holding that contact as verified. | Live |
 | AUTH-024 | Filmera has **one account per person** and one login screen. The same contact cannot hold two accounts. Which contact types the screen offers, and in what order, follows [OQ-011](../open-questions.md). | Proposed |
 | AUTH-025 | A login session is held in one HttpOnly cookie and lasts **7 days**. Logging out ends it. | Proposed |
-| AUTH-027 | The login screen has a country code picker (flag and dial code), defaulting to India (+91). Numbers are validated for the chosen country and stored in international format (E.164, for example `+919876543210`). Only countries on a configured list are offered ([OQ-026](../open-questions.md)). | Planned (milestone 1) |
+| AUTH-027 | The login screen has a country code picker (flag and dial code), defaulting to India (+91). Numbers are validated for the chosen country and stored in international format (E.164, for example `+919876543210`). Only countries on a configured list are offered ([OQ-026](../open-questions.md)). | In development (API and UI built; testing) |
 | AUTH-026 | Becoming a creator ([CRE-007](creator-onboarding.md)) changes the existing account's privileges; it never creates a second account or requires logging in again. | Proposed |
 
 ### Contacts
@@ -128,8 +129,9 @@ Account settings ─▶ Add email / mobile number ─▶ Receive code ─▶ Ent
 
 | Area | State |
 | --- | --- |
-| API endpoints | `POST /api/investor/auth/otp/send`, `/auth/otp/verify` (`phone_number` or `email`; the phone number wins if both are sent), `/auth/logout`, `GET /api/investor/me`, and, signed in, `POST /api/investor/contacts/otp/send` and `/contacts/otp/verify`. `POST /api/investor/user` sets the name (kept until PROF-001 replaces it). The partner endpoints were removed on 2026-12-02. |
+| API endpoints | `POST /api/auth/otp/send`, `/api/auth/otp/verify` (`phone_number` or `email`; the phone number wins if both are sent; responds with `is_new_user`), `/api/auth/logout`, `GET /api/me` (includes username, photo URL and creator status), and, signed in, `POST /api/contacts/otp/send` and `/api/contacts/otp/verify`. |
+| Phone numbers | Validated per country with libphonenumber and stored in E.164; only countries in `auth.allowed_phone_regions` (India for now) can sign up (AUTH-027, OQ-026). |
 | Codes | Scoped by user type **and purpose** (login vs. adding a contact), so a login code can't attach a contact. Limits AUTH-003–005 apply to both. |
-| Accounts | One table, `investor_users`; to be renamed for the single app (OQ-014). |
-| UI | `frontend/investor_portal`: phone login and name signup. The shared login flow in `frontend/shared` carries over. |
+| Accounts | One table, `users`, with an optional verified `email`. Session cookie `session_id`. |
+| UI | `frontend/investor_portal`: "Join as a creator" login with a country code picker (India for now), code entry, then profile setup for new users. The app folder is still named `investor_portal` (OQ-014). |
 | Code delivery | Codes are not yet delivered by SMS or email (no provider integrated); local development uses a fixed code. |

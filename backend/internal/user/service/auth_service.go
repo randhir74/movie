@@ -25,6 +25,7 @@ type AuthService struct {
 	otp          otpCodes
 	sessions     sessionStore
 	portals      map[string]PortalAccount
+	contacts     contactResolver
 }
 
 func NewAuthService(
@@ -32,31 +33,38 @@ func NewAuthService(
 	otp otpCodes,
 	sessions sessionStore,
 	portals map[string]PortalAccount,
+	phones phoneNormalizer,
 ) *AuthService {
-	return &AuthService{transactions: transactions, otp: otp, sessions: sessions, portals: portals}
+	return &AuthService{
+		transactions: transactions,
+		otp:          otp,
+		sessions:     sessions,
+		portals:      portals,
+		contacts:     contactResolver{phones: phones},
+	}
 }
 
-// SendOTP sends a login code to the phone number or email in the request
-// (the phone number if both are given and the portal accepts phone logins).
+// SendOTP sends a login code to the phone number or email in the request (the
+// phone number if both are given).
 func (s *AuthService) SendOTP(ctx context.Context, userType, rawPhone, rawEmail string) error {
 	if _, err := s.portal(userType); err != nil {
 		return err
 	}
-	contact, err := resolveContact(rawPhone, rawEmail)
+	contact, err := s.contacts.resolve(rawPhone, rawEmail)
 	if err != nil {
 		return err
 	}
 	return s.otp.Send(ctx, userType, config.OTPPurposeLogin, contact)
 }
 
-// VerifyOTP checks the login code, finds or creates the user's account on the
-// portal (holding the now-verified contact), and creates a session.
+// VerifyOTP checks the login code, finds or creates the user (holding the
+// now-verified contact), and creates a session. IsNewUser is true at signup.
 func (s *AuthService) VerifyOTP(ctx context.Context, userType, rawPhone, rawEmail, otp string) (*LoginResult, error) {
 	portal, err := s.portal(userType)
 	if err != nil {
 		return nil, err
 	}
-	contact, err := resolveContact(rawPhone, rawEmail)
+	contact, err := s.contacts.resolve(rawPhone, rawEmail)
 	if err != nil {
 		return nil, err
 	}

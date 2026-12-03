@@ -4,7 +4,7 @@
 | --- | --- |
 | **Status** | Proposed |
 | **Surfaces** | Filmera app (apply) · Admin panel (review) |
-| **Last reviewed** | 2026-12-02 |
+| **Last reviewed** | 2026-12-04 |
 | **Related** | [Profiles](profiles.md) · [Administration and moderation](administration-and-moderation.md) · [Data model §2.2](../data-model.md) · blueprint §3 |
 
 ## 1. Overview
@@ -52,8 +52,8 @@ Signed-in user ─▶ Apply as a creator ─▶ Category, bio, links, work sampl
 | CRE-008 | No follower count or follower threshold is asked for or used in the decision. | Proposed |
 | CRE-009 | The applicant is notified when their application is decided. The channel (in-app, email) is set in the V1 PRD. | Proposed |
 | CRE-010 | The platform team can remove creator privileges from an account; its published videos are then unpublished. | Proposed |
-| CRE-011 | A person can sign up directly as a creator: completing profile setup on first login ([PROF-008](profiles.md)) submits their creator application with status `SUBMITTED`. | Planned (milestone 1) |
-| CRE-012 | Until their application is approved, a creator sees that their profile is under review and cannot publish. | Planned (milestone 1) |
+| CRE-011 | A person can sign up directly as a creator: completing profile setup on first login ([PROF-008](profiles.md)) submits their creator application with status `SUBMITTED`. | In development (API and UI built; testing) |
+| CRE-012 | Until their application is approved, a creator sees that their profile is under review and cannot publish. | In development (API and UI built; testing) |
 
 ## 5. Business rules
 
@@ -82,4 +82,12 @@ Signed-in user ─▶ Apply as a creator ─▶ Category, bio, links, work sampl
 
 ## 7. Implementation status
 
-Not started.
+Applying is built in the API (2026-12-04); reviewing applications comes with the admin panel in
+milestone 2.
+
+| Area | State |
+| --- | --- |
+| Apply ("Submit for review") | `POST /api/creators`: categories, social profiles and work links in one request, stored in one transaction with status `SUBMITTED`. Needs profile setup step 1 first. |
+| Edit | `PUT /api/creators/me` replaces categories; `POST`/`PUT`/`DELETE /api/creators/me/social-profiles[/:id]` and `/api/creators/me/work-links[/:id]`. Limits and the "at least one link" rule are enforced; an application in `CHANGES_REQUESTED` returns to `SUBMITTED` when edited. |
+| Categories | `GET /api/categories`; the 12 launch categories are added on startup if missing. |
+| Not built | Review by the platform team (CRE-005), notifications (CRE-009), removing privileges (CRE-010). |

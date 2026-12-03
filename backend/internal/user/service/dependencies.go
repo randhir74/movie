@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"io"
 
 	"gorm.io/gorm"
 
@@ -10,21 +11,22 @@ import (
 
 // This file holds every interface the services depend on. Each is small and
 // defined here, by its consumer, so services can be unit tested with fakes; the
-// real implementations are the repositories, OTPService, SessionService and
-// GormTransactionRunner, wired together in cmd/api/main.go.
+// real implementations are the repositories, OTPService, SessionService,
+// storage.LocalStorage and GormTransactionRunner, wired together in
+// cmd/api/main.go.
 
-// --- Portals ---
+// --- Accounts ---
 
-// PortalAccount plugs a user type (today: investor) into the shared OTP login and
-// contact flows.
+// PortalAccount plugs a user type into the shared OTP login and contact flows.
+// Filmera has one app, so there is one: UserAccountService.
 type PortalAccount interface {
 	// LoginAccount runs inside the login transaction and returns the session
-	// fields for the user's account on that portal (found by the verified phone
-	// number or email), creating the account if it is new.
+	// fields for the user with the verified phone number or email, creating the
+	// user if they are new.
 	LoginAccount(ctx context.Context, tx *gorm.DB, contact models.LoginIdentifier) (sess *models.UserSession, isNew bool, err error)
-	// AttachContact adds a verified phone number or email to an account that
-	// doesn't have one of that type yet.
-	AttachContact(ctx context.Context, profileID string, contact models.LoginIdentifier) error
+	// AttachContact adds a verified phone number or email to a user that doesn't
+	// have one of that type yet.
+	AttachContact(ctx context.Context, userID string, contact models.LoginIdentifier) error
 }
 
 // --- Infrastructure ---
@@ -50,12 +52,64 @@ type sessionStore interface {
 
 // sessionUpdater changes every live session of a user (implemented by SessionService).
 type sessionUpdater interface {
-	UpdateUserSessions(ctx context.Context, userType, profileID string, update func(*models.UserSession)) error
+	UpdateUserSessions(ctx context.Context, userType, userID string, update func(*models.UserSession)) error
+}
+
+// fileStore keeps uploaded files (implemented by storage.LocalStorage).
+type fileStore interface {
+	Save(ctx context.Context, key string, content io.Reader) error
+	Delete(ctx context.Context, key string) error
+	URL(key string) string
+}
+
+// phoneNormalizer turns a typed phone number into E.164 (implemented by utils.PhoneNormalizer).
+type phoneNormalizer interface {
+	Normalize(raw string) (string, error)
 }
 
 // --- Persistence ---
 
-// investorNameSetter stores an investor's name once (implemented by InvestorRepository).
-type investorNameSetter interface {
-	SetName(ctx context.Context, id, firstName, lastName string) error
+// userStore reads and changes a user's own details (implemented by UserRepository).
+type userStore interface {
+	GetByID(ctx context.Context, userID string) (*models.User, error)
+	UpdateDetails(ctx context.Context, userID string, details models.UserDetails) (*models.User, error)
+	IsUsernameTaken(ctx context.Context, username, exceptUserID string) (bool, error)
+	ReplacePhotoKey(ctx context.Context, userID, photoKey string) (previousKey *string, err error)
+}
+
+// creatorStatusReader returns a user's creator status (implemented by CreatorRepository).
+type creatorStatusReader interface {
+	Status(ctx context.Context, userID string) (string, error)
+}
+
+// creatorReader loads a creator with its categories and links (implemented by CreatorRepository).
+type creatorReader interface {
+	Get(ctx context.Context, userID string) (*models.Creator, error)
+}
+
+// creatorStore creates creators and changes their categories (implemented by CreatorRepository).
+type creatorStore interface {
+	creatorReader
+	Create(ctx context.Context, creator *models.Creator) error
+	UpdateCategories(ctx context.Context, userID string, categories []models.Category, editableStatuses []string, newStatus func(current string) string) (*models.Creator, error)
+}
+
+// categoryFinder looks up creator categories (implemented by CategoryRepository).
+type categoryFinder interface {
+	ListActive(ctx context.Context) ([]models.Category, error)
+	FindActiveBySlugs(ctx context.Context, slugs []string) ([]models.Category, error)
+}
+
+// socialProfileStore changes a creator's social profiles (implemented by CreatorRepository).
+type socialProfileStore interface {
+	AddSocialProfile(ctx context.Context, profile *models.CreatorSocialProfile, editableStatuses []string, maxCount int) error
+	UpdateSocialProfile(ctx context.Context, profile *models.CreatorSocialProfile, editableStatuses []string) error
+	DeleteSocialProfile(ctx context.Context, userID, profileID string, editableStatuses []string) error
+}
+
+// workLinkStore changes a creator's work links (implemented by CreatorRepository).
+type workLinkStore interface {
+	AddWorkLink(ctx context.Context, link *models.CreatorWorkLink, editableStatuses []string, maxCount int) error
+	UpdateWorkLink(ctx context.Context, link *models.CreatorWorkLink, editableStatuses []string) error
+	DeleteWorkLink(ctx context.Context, userID, linkID string, editableStatuses []string) error
 }

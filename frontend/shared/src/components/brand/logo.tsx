@@ -5,18 +5,24 @@ import { siteConfig } from "@filmxfund/shared/config/site";
 import { cn } from "@filmxfund/shared/lib/utils";
 
 export interface LogoProps {
+  /** "header" is the larger italic mark of the signed-in app header. */
+  variant?: "default" | "header";
   className?: string;
 }
 
-/** FilmXFund wordmark — the "X" is set in gold italic. Links home. */
-export function Logo({ className }: LogoProps) {
+/** The wordmark in the display serif. Links home. */
+export function Logo({ variant = "default", className }: LogoProps) {
   return (
     <Link
       href={routes.home}
       aria-label={siteConfig.name}
-      className={cn("type-wordmark text-fg", className)}
+      className={cn(
+        variant === "header" ? "type-wordmark-header" : "type-wordmark",
+        "text-fg",
+        className,
+      )}
     >
-      Film<span className="text-gold italic">X</span>Fund
+      {siteConfig.name}
     </Link>
   );
 }

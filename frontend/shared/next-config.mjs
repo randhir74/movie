@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Next.js config shared by both portal apps; each app's next.config.ts calls
+ * Next.js config shared by the apps; each app's next.config.ts calls
  * this. Plain JS so Next can load it from outside the app without compiling it.
  */
 import path from "node:path";
@@ -28,6 +28,10 @@ export function createNextConfig() {
     // Shared code lives outside the app folder, so trace and resolve from the workspace root.
     outputFileTracingRoot: workspaceRoot,
     poweredByHeader: false,
+    experimental: {
+      // Keeps Next.js on releases that fix published security advisories.
+      agentUpgrade: "security",
+    },
     cacheComponents: true,
     partialPrefetching: true,
     turbopack: {

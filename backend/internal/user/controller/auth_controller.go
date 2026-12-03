@@ -22,21 +22,22 @@ func NewAuthController(authService *service.AuthService, cfg config.AuthConfig) 
 	return &AuthController{authService: authService, cfg: cfg}
 }
 
-// Investor handlers: each passes the user type and session cookie to the shared flow.
-
-func (ctrl *AuthController) SendInvestorOTP(c *gin.Context) {
-	ctrl.sendOTP(c, config.Investor)
+// SendOTP: POST /auth/otp/send
+func (ctrl *AuthController) SendOTP(c *gin.Context) {
+	ctrl.sendOTP(c, config.AppUserType)
 }
 
-func (ctrl *AuthController) VerifyInvestorOTP(c *gin.Context) {
-	ctrl.verifyOTP(c, config.Investor, config.InvestorSessionCookie)
+// VerifyOTP: POST /auth/otp/verify. Logs in, creating the user at signup.
+func (ctrl *AuthController) VerifyOTP(c *gin.Context) {
+	ctrl.verifyOTP(c, config.AppUserType, config.SessionCookie)
 }
 
-func (ctrl *AuthController) InvestorLogout(c *gin.Context) {
-	ctrl.logout(c, config.InvestorSessionCookie)
+// Logout: POST /auth/logout
+func (ctrl *AuthController) Logout(c *gin.Context) {
+	ctrl.logout(c, config.SessionCookie)
 }
 
-// GetMe serves /investor/me from the session in Redis.
+// GetMe serves GET /me from the session in Redis.
 func (ctrl *AuthController) GetMe(c *gin.Context) {
 	sess, err := appctx.GetSession(c)
 	if err != nil {

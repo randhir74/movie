@@ -13,7 +13,8 @@ import (
 	apperrors "backend/internal/common-pkg/errors"
 )
 
-// contactColumns maps a contact type to its column on investor_users. Columns are only ever taken from here, never from input.
+// contactColumns maps a contact type to its column on users. Columns are only
+// ever taken from here, never from input.
 var contactColumns = map[string]string{
 	config.PhoneNumber: "phone_number",
 	config.Email:       "email",

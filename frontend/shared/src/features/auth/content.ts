@@ -1,87 +1,60 @@
-import { siteConfig } from "@filmxfund/shared/config/site";
-
 /** Keeps "6-digit" on one line. */
-const NON_BREAKING_HYPHEN = "\u2011";
+const NON_BREAKING_HYPHEN = "‑";
 
-/** User-facing copy for the login screens both portals share. Portal-specific lines are passed in as props. */
+/** User-facing copy for the login screens. */
 export const authContent = {
-  brandPanel: {
-    quote: {
-      beforeHighlight: "Every film starts with someone who ",
-      highlight: "believed in it",
-      afterHighlight: ".",
-    },
-    /** Decorative posters; fictional titles. */
-    posters: [
-      { eyebrow: "Now raising", title: "Salt & Monsoon", credit: "Dir. Ishaan Mehra" },
-      { eyebrow: "Now raising", title: "Neon Dhaba", credit: "Dir. Arjun Sethi" },
-      { eyebrow: "Feature slate", title: "The Last Projectionist", credit: "Dir. Kavya Nair" },
-    ],
-  },
-
-  topBar: {
-    helpPrefix: "Need help?",
-    helpLink: "Contact support",
-  },
-
-  footer: {
-    copyrightHolder: siteConfig.name,
-    allRightsReserved: "All rights reserved.",
-    legalNavigationLabel: "Legal",
-  },
-
   legalConsent: {
-    beforeLinks: "By continuing, you agree to our ",
+    beforeLinks: "By continuing you agree to our ",
     afterLinks: ".",
   },
   /** Joins the Terms and Privacy links inside a sentence. */
   linkSeparator: " and ",
 
-  loginTitle: "Log in or sign up",
+  loginTitle: "Join as a creator",
 
   phoneStep: {
-    description: (codeLength: number) =>
-      `Enter your mobile number to continue. We’ll text you a ${codeLength}${NON_BREAKING_HYPHEN}digit code to confirm it’s you.`,
+    description: "Showcase your work, get discovered and find opportunities in film.",
     phoneLabel: "Mobile number",
-    phoneHint: "We’ll send a one-time code by SMS. Standard rates may apply.",
+    countryLabel: "Country code",
+    phonePlaceholder: "98765 43210",
     clearPhone: "Clear mobile number",
-    digitCount: (entered: number, total: number) => `${entered} of ${total} digits`,
     submit: "Continue",
     submitting: "Sending code…",
+    codeNote: (codeLength: number) =>
+      `We’ll send a ${codeLength}${NON_BREAKING_HYPHEN}digit code to verify your number.`,
   },
 
   emailStep: {
-    description: (codeLength: number) =>
-      `Enter your email to continue. We’ll email you a ${codeLength}${NON_BREAKING_HYPHEN}digit code to confirm it’s you.`,
+    description: "Showcase your work, get discovered and find opportunities in film.",
     emailLabel: "Email",
     emailPlaceholder: "you@example.com",
-    emailHint: "We’ll only use it to sign you in and send account notices.",
     submit: "Continue",
     submitting: "Sending code…",
+    codeNote: (codeLength: number) =>
+      `We’ll send a ${codeLength}${NON_BREAKING_HYPHEN}digit code to verify your email.`,
   },
 
   otpStep: {
+    back: "Back",
     changeContact: { phone: "Change number", email: "Change email" },
-    title: "Enter verification code",
-    sentToPrefix: (codeLength: number) =>
-      `We sent a ${codeLength}${NON_BREAKING_HYPHEN}digit code to `,
-    sentToSuffix: ".",
-    expiresIn: (minutes: number) =>
-      ` It expires in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
+    title: "Enter the code",
+    sentTo: (contact: string) => `Sent to ${contact}`,
     digitLabel: (position: number, total: number) => `Digit ${position} of ${total}`,
-    submit: "Verify and continue",
+    submit: "Verify",
     submitting: "Verifying…",
-    noCodePrompt: "Didn’t get a code?",
-    resendIn: (countdown: string) => `Resend in ${countdown}`,
+    resendIn: (countdown: string) => `Resend code in ${countdown}`,
     resend: "Resend code",
     resending: "Sending…",
     codeResent: "A new code is on its way.",
+    expiresIn: (minutes: number) =>
+      `The code expires in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
   },
 
   validation: {
     phoneInvalid: (length: number) =>
-      `Enter a valid ${length}${NON_BREAKING_HYPHEN}digit mobile number.`,
-    emailInvalid: "Enter a valid email address, like you@yourstudio.com.",
+      `Enter a valid ${length}${NON_BREAKING_HYPHEN}digit mobile number`,
+    phoneNotAccepted: "We can’t use this number. Check it, or choose a different country code.",
+    emailInvalid: "Enter a valid email address, like you@example.com.",
     otpIncomplete: (length: number) => `Enter the ${length}${NON_BREAKING_HYPHEN}digit code.`,
   },
 

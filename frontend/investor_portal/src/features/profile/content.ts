@@ -1,0 +1,157 @@
+import {
+  BIO_MAX_LENGTH,
+  LINK_TITLE_MAX_LENGTH,
+  MAX_CATEGORIES,
+  MAX_SOCIAL_PROFILES,
+  MAX_WORK_LINKS,
+  NAME_MAX_LENGTH,
+  USERNAME_MAX_LENGTH,
+  USERNAME_MIN_LENGTH,
+} from "./constants";
+
+/** User-facing copy for profile setup, the profile page and edit profile. */
+export const profileContent = {
+  setup: {
+    title: "Set up your profile",
+    description: "Tell people who you are and show your best work.",
+    stepLabel: (step: number, total: number) => `Step ${step} of ${total}`,
+    stepNames: ["About you", "Your craft", "Your work"],
+    stepHeading: (step: number, total: number, name: string) =>
+      `Step ${step} of ${total} · ${name}`,
+    continue: "Continue",
+    back: "Back",
+    saving: "Saving…",
+    submit: "Submit for review",
+    submitting: "Submitting…",
+  },
+
+  aboutYou: {
+    photoLabel: "Profile photo",
+    addPhoto: "Add photo (optional)",
+    changePhoto: "Change photo",
+    uploadingPhoto: "Uploading…",
+    firstNameLabel: "First name",
+    lastNameLabel: "Last name",
+    optional: "Optional",
+    nameHint: "The name you work under.",
+    usernameLabel: "Username",
+    usernameChecking: "Checking…",
+    usernameAvailable: (username: string) => `@${username} is available`,
+    usernameTaken: (username: string) => `@${username} is taken`,
+    bioLabel: "Bio",
+    bioPlaceholder: "Mumbai-based theatre and screen actor…",
+    characterCount: (used: number, maximum: number) => `${used}/${maximum}`,
+    save: "Save details",
+    saved: "Details saved.",
+  },
+
+  craft: {
+    label: `Choose up to ${MAX_CATEGORIES} categories`,
+    selectedCount: (selected: number) => `${selected} of ${MAX_CATEGORIES} selected`,
+    fullHint: "Tap a selected category to free up a slot.",
+    save: "Save categories",
+    saved: "Categories saved.",
+  },
+
+  work: {
+    socialTitle: "Social profiles",
+    socialHint: `Instagram, YouTube, Facebook, X, LinkedIn or other · up to ${MAX_SOCIAL_PROFILES}`,
+    platformLabel: "Platform",
+    profileLinkLabel: "Profile link",
+    profileLinkPlaceholder: "instagram.com/yourname",
+    addProfile: "Add another profile",
+    addedCount: (count: number) => `${count} added`,
+    linkCount: (count: number, maximum: number) => `${count} of ${maximum}`,
+    removeProfile: "Remove profile",
+    workTitle: "Your best work",
+    workHint: `Up to ${MAX_WORK_LINKS} links`,
+    workLinkLabel: (position: number) => `Work link ${position}`,
+    videoLinkLabel: "Video or reel URL",
+    videoLinkPlaceholder: "youtube.com/watch?v=…",
+    titleLabel: "Title (optional)",
+    titlePlaceholder: "Monologue — audition tape",
+    addWorkLink: "Add another link",
+    removeWorkLink: "Remove link",
+    reviewNotice: "Add at least one profile or work link so we can review your work.",
+    save: "Save",
+    remove: "Remove",
+    add: "Add",
+  },
+
+  profile: {
+    editProfile: "Edit profile",
+    logout: "Log out",
+    loggingOut: "Logging out…",
+    bestWork: "Best work",
+    bestWorkCount: (count: number) => `${count} selected`,
+    showcaseLocked: "Showcase locked",
+    settings: "Settings",
+    myProfile: "My profile",
+    noWorkLinks: "No work links yet.",
+    approvedEmptyState: "Posting photos and videos is coming soon.",
+    pendingEmptyState: "Once you’re approved, you’ll be able to post photos and videos here.",
+    openLink: (label: string) => `Open ${label} in a new tab`,
+    videoSource: "Video",
+  },
+
+  statusBanner: {
+    SUBMITTED: {
+      title: "Your profile is under review",
+      description:
+        "We’ll let you know when you’re approved. You can still edit your profile meanwhile.",
+    },
+    CHANGES_REQUESTED: {
+      title: "Changes requested",
+      description: "Update your profile as described below, and it goes back for review.",
+    },
+    REJECTED: {
+      title: "Your application wasn’t approved",
+      description: "See the reason below.",
+    },
+    REVOKED: {
+      title: "Creator privileges removed",
+      description: "Contact support if you think this is a mistake.",
+    },
+  },
+  statusBadge: {
+    SUBMITTED: "Under review",
+    CHANGES_REQUESTED: "Changes requested",
+    APPROVED: "Creator",
+    REJECTED: "Not approved",
+    DEACTIVATED: "Not a creator",
+    REVOKED: "Privileges removed",
+  },
+
+  edit: {
+    title: "Edit profile",
+    backToProfile: "Back to profile",
+    aboutYouTitle: "About you",
+    craftTitle: "Your craft",
+    linksTitle: "Your work",
+  },
+
+  validation: {
+    firstNameRequired: "Enter your first name.",
+    nameTooLong: `Use ${NAME_MAX_LENGTH} characters or fewer.`,
+    usernameLength: `Use ${USERNAME_MIN_LENGTH}–${USERNAME_MAX_LENGTH} characters.`,
+    usernameCharacters: "Use only letters, numbers, dots and underscores.",
+    bioTooLong: `Use ${BIO_MAX_LENGTH} characters or fewer.`,
+    categoriesRequired: "Choose at least one category.",
+    linkInvalid: "Enter a valid link, like instagram.com/yourname. Links must use https.",
+    titleTooLong: `Use ${LINK_TITLE_MAX_LENGTH} characters or fewer.`,
+    linksRequired: "Add at least one social profile or work link.",
+  },
+
+  errors: {
+    usernameTaken: "This username is taken. Try another one.",
+    photoTooLarge: "The photo must be 5 MB or smaller.",
+    photoType: "Use a JPEG, PNG or WebP image.",
+    alreadyApplied: "You have already applied as a creator.",
+    notEditable: "Your profile can’t be changed in its current status.",
+    lastLink: "Keep at least one social profile or work link so we can review your work.",
+    linkLimit: "You’ve reached the maximum number of links.",
+    invalid: "Some details aren’t valid. Check them and try again.",
+    sessionExpired: "Your session has expired. Please log in again.",
+    generic: "Something went wrong on our side. Please try again.",
+  },
+} as const;

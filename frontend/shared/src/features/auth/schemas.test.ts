@@ -1,22 +1,28 @@
 import { describe, expect, it } from "vitest";
 
-import { emailSchema, otpSchema, phoneSchema, toE164, toNationalNumber } from "./schemas";
+import { DEFAULT_PHONE_COUNTRY } from "./constants";
+import { emailSchema, otpSchema, phoneFormSchema, toE164 } from "./schemas";
 
-describe("phoneSchema", () => {
+const india = DEFAULT_PHONE_COUNTRY;
+
+describe("phoneFormSchema", () => {
   it.each(["9876543210", "98765 43210", "+91 98765 43210", "09876543210"])(
     "accepts %s",
     (input) => {
-      expect(phoneSchema.parse(input)).toBe("9876543210");
+      expect(phoneFormSchema.parse({ countryCode: india.code, phone: input }).phone).toBe(
+        "9876543210",
+      );
     },
   );
 
   it.each(["98765 4321", "5876543210", "abc"])("rejects %s", (input) => {
-    expect(phoneSchema.safeParse(input).success).toBe(false);
+    expect(phoneFormSchema.safeParse({ countryCode: india.code, phone: input }).success).toBe(
+      false,
+    );
   });
 
-  it("converts between national and E.164 formats", () => {
-    expect(toE164("9876543210")).toBe("+919876543210");
-    expect(toNationalNumber("+919876543210")).toBe("9876543210");
+  it("converts national digits to E.164", () => {
+    expect(toE164("9876543210", india)).toBe("+919876543210");
   });
 });
 

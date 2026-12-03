@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DM_Serif_Display, Inter } from "next/font/google";
+import { Inter, Newsreader } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { siteConfig } from "@filmxfund/shared/config/site";
@@ -11,20 +11,19 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
-const dmSerif = DM_Serif_Display({
-  variable: "--font-dm-serif",
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
   subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
+  weight: ["400", "500"],
 });
 
 export interface RootMetadataOptions {
-  /** The app's name in browser tabs, e.g. "FilmXFund for Filmmakers". */
+  /** The app's name in browser tabs. */
   title: string;
   description: string;
 }
 
-/** Root metadata for a portal app. Page titles render as "Page · {title}". */
+/** Root metadata for the app. Page titles render as "Page · {title}". */
 export function rootMetadata({ title, description }: RootMetadataOptions): Metadata {
   return {
     metadataBase: new URL(siteConfig.url),
@@ -37,10 +36,10 @@ export interface AppRootProps {
   children: ReactNode;
 }
 
-/** <html> and <body> for every portal app: fonts, language and providers. */
+/** <html> and <body> for the app: fonts, language and providers. */
 export function AppRoot({ children }: AppRootProps) {
   return (
-    <html lang="en-IN" className={cn(inter.variable, dmSerif.variable, "h-full")}>
+    <html lang="en-IN" className={cn(inter.variable, newsreader.variable, "h-full")}>
       <body className="flex min-h-full flex-col">
         <QueryProvider>{children}</QueryProvider>
       </body>

@@ -101,7 +101,7 @@ export function OtpInput({
   };
 
   return (
-    <div className="flex justify-between gap-2" role="group" aria-describedby={describedBy}>
+    <div className="flex gap-2" role="group" aria-describedby={describedBy}>
       {digits.map((digit, index) => (
         <input
           key={index}

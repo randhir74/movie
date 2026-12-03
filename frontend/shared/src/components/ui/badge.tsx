@@ -9,6 +9,7 @@ const toneClassNames = {
   positive: "badge-positive",
   danger: "badge-danger",
   info: "badge-info",
+  outline: "badge-outline",
 } as const;
 
 export type BadgeTone = keyof typeof toneClassNames;

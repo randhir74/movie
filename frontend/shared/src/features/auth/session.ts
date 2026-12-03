@@ -2,7 +2,7 @@ import "server-only";
 
 import { redirect } from "next/navigation";
 
-import { routes, type Portal } from "@filmxfund/shared/config/routes";
+import { routes } from "@filmxfund/shared/config/routes";
 import { ApiError } from "@filmxfund/shared/lib/api/client";
 import { serverFetch } from "@filmxfund/shared/lib/api/server";
 
@@ -15,9 +15,9 @@ const SIGNED_OUT_STATUSES = new Set([401, 403]);
  * source of truth; proxy.ts only does an optimistic cookie-presence check.
  * Request-time: call these inside a <Suspense> boundary.
  */
-export async function getSession(portal: Portal): Promise<Me | null> {
+export async function getSession(): Promise<Me | null> {
   try {
-    return await serverFetch<Me>(`/${portal}/me`);
+    return await serverFetch<Me>("/me");
   } catch (error) {
     if (error instanceof ApiError && SIGNED_OUT_STATUSES.has(error.status)) return null;
     throw error;
@@ -25,8 +25,8 @@ export async function getSession(portal: Portal): Promise<Me | null> {
 }
 
 /** Returns the signed-in user, or redirects to login. */
-export async function requireSession(portal: Portal): Promise<Me> {
-  const me = await getSession(portal);
+export async function requireSession(): Promise<Me> {
+  const me = await getSession();
   if (!me) redirect(routes.login);
   return me;
 }
