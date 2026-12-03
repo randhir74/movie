@@ -26,14 +26,24 @@ user ──1:1── profile
 | Entity | Purpose | Key fields |
 | --- | --- | --- |
 | **User** | One account per person | verified phone number and/or email, account status, creator privileges (yes/no) |
-| **Profile** | What others see of any user | name, username, photo, bio |
+| **Profile** | What others see of any user | name, username, photo, bio, creator categories (one or more), social media profiles (platform, link), work links (link, optional title) |
 | **Creator application** | A request for creator privileges | category, bio and experience, links, work samples, optional introduction video, status, decision reason, reviewed by |
 | **Creator profile** | The public creator page | category, professional bio, showreel, external links, published videos |
-| **Video** | One published or draft video | creator, title, description, thumbnail, content type, language, duration (and its band), visibility, processing status, publication status, published at |
+| **Post** | One published or draft piece of content. A post is a photo or a video ([ADR 0010](decisions/0010-creator-signup-and-milestone-1-scope.md)) | media type, creator, title, description, thumbnail, content type, language, duration (and its band), visibility, processing status, publication status, published at |
 | **Follow** | A user following a creator | follower, creator, created at |
 | **Like**, **Save** | A user's reaction / bookmark on a video | user, video, created at |
 | **Comment** | A user's comment on a video | user, video, text, created at, removed |
 | **Report** | A flag on a video or comment | reporter, target, reason, status, handled by |
+
+### 1.1 After V1 (proposed)
+
+| Entity | Purpose | Key fields |
+| --- | --- | --- |
+| **Professional details** | Part of the creator profile ([Talent discovery](features/talent-discovery.md)) | skills, languages, city, open to opportunities |
+| **Credit** | A project the creator worked on | creator, project name, role, year |
+| **Opportunity inquiry** | A request to work with a creator | sender, receiver, project title, role, description, location, dates, status (`SENT`, `ACCEPTED`, `DECLINED`) |
+| **Conversation**, **Message** | One-to-one messaging ([Messaging](features/messaging.md)) | participants, status (request, accepted, declined); sender, text, sent at, read at |
+| **Block** | A user blocking another | blocker, blocked, created at |
 
 ## 2. Lifecycles
 
@@ -68,9 +78,9 @@ SUBMITTED ──▶ APPROVED
 
 Whether and when a rejected user may apply again is open ([OQ-021](open-questions.md)).
 
-### 2.3 Video
+### 2.3 Video post
 
-A video has two independent statuses.
+A video post has two independent statuses.
 
 **Processing** (reported by the video provider): `UPLOADING → PROCESSING → READY`, or `FAILED`.
 

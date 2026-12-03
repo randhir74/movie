@@ -10,8 +10,15 @@ same thing, the one listed here wins.
 | **User** | Anyone with a Filmera account. Every user is a viewer; some are also creators. One person has one account ([ADR 0008](decisions/0008-one-app-and-admin-panel.md)). | Not built yet |
 | **Viewer** | A user acting as an audience member: watching, following, liking, commenting, saving, sharing. | — |
 | **Creator** | A user whose **creator application** has been approved, giving them **creator privileges**: they can publish videos and have a creator profile. | — |
+| **Profile setup** | The page a new user completes on first login: name, username, and for creators categories, photo and bio. For creators it is also their creator application. | — |
 | **Creator application** | A user's request for creator privileges: category, bio, links and work samples, reviewed by the platform team. Statuses in the [data model](data-model.md). | — |
-| **Creator category** | The creator's main craft, for example actor, director, cinematographer, screenwriter. The launch list is open (OQ-012). | — |
+| **Creator category** | The creator's craft, for example acting, dancing, comedy, storytelling, director, casting director. The full launch list is open (OQ-012). | — |
+| **Professional** | A creator in a hiring category, such as director, casting director or producer. Not a separate account type ([ADR 0009](decisions/0009-delivery-milestones-and-professional-model.md)). | — |
+| **Post** | A piece of content a creator publishes: a photo or a video. | — |
+| **Open to opportunities** | A creator's setting showing they want to be contacted for work. | — |
+| **Talent search** | Searching creators by category, city and language to hire them. | — |
+| **Opportunity inquiry** | A professional's request to work with a creator, which the creator accepts or declines. | — |
+| **Message request** | A first message from someone the receiver doesn't follow; it waits until accepted. | — |
 | **Creator approval** | The platform has accepted a creator application. It is **not** identity verification. | — |
 | **Identity verification** | A check that a person is who they say they are. Separate from creator approval; not designed yet (OQ-016). | — |
 | **Video** | A piece of content published by a creator. Has a duration band, a content type and a visibility, which are independent. | — |
@@ -27,7 +34,8 @@ same thing, the one listed here wins.
 | **Contact** | A user's mobile number or email. Stored only once verified with an OTP. | `phone_number`, `email` |
 | **Account status** | Whether a user may log in (`active`, `suspended`, `deleted`). Set only by the system or the platform team. | `status` |
 | **Session** | A logged-in state, held in an HttpOnly cookie. | `inv_session_id` (name to change with OQ-014) |
-| **Creator membership** | *Later (Phase 3):* a subscription to one creator, with benefits the creator defines. | — |
+| **Subscriber-only content** | *Later (milestone 7):* posts only a creator's subscribers can see. Free at first. | — |
+| **Creator membership** | *Later (Phase 3):* a paid subscription to one creator, with benefits the creator defines. | — |
 | **Platform membership** | *Later (Phase 4):* a subscription to Filmera as a whole, with benefits the platform curates. | — |
 | **Reward campaign** | *Later (Phase 6):* a campaign where supporters back a film in exchange for defined, non-financial rewards. Never equity, profit share or repayment. | — |
 

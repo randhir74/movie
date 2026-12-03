@@ -3,6 +3,44 @@
 Changes to the product documentation, newest first. Use the requirement IDs and decision numbers
 so each entry can be traced.
 
+## 2026-12-02 — International mobile numbers
+
+- Authentication: AUTH-027 added (Planned, milestone 1): country code picker, numbers stored in E.164, countries from a configured list. AUTH-002 (India only) to be replaced by it. OQ-026 opened (launch countries).
+
+## 2026-12-02 — Social media profiles and work links in profile setup
+
+- Profiles: PROF-015 (social media profiles: Instagram, YouTube, Facebook, X, LinkedIn, Other) and
+  PROF-016 (several links to the creator's best work) added, Planned for milestone 1. PROF-017
+  (limits 6 and 5, https only) and PROF-018 (at least one of either) added, Proposed.
+- Creator onboarding: CRE-002 now refers to these instead of a required work sample and handle.
+
+## 2026-12-02 — Milestone 1 scope: creator signup and profiles
+
+- ADR 0010: milestone 1 is the only work in progress; people sign up directly as creators with a
+  mobile number and one-time code; profile setup (username, categories, photo, bio) submits the
+  creator application; creators wait for approval; posts are photos or videos from milestone 3
+  (supersedes point 3 of ADR 0009); creators can message any user.
+- Profiles: PROF-001, 002 Planned; PROF-008 and 013 added (Planned); PROF-009–012 and 014 added
+  (Proposed: category limit, username rules, bio length, photo rules, public visibility).
+- Creator onboarding: CRE-011 and CRE-012 added (Planned, milestone 1); CRE-002 allows several
+  categories.
+- Authentication, Messaging, Videos, Data model, Glossary and Overview updated.
+- OQ-011 (mobile number) and OQ-025 (several categories) resolved.
+
+## 2026-12-02 — Delivery milestones, talent discovery and messaging
+
+- ADR 0009: seven delivery milestones built in order, with a private beta after milestone 4;
+  professionals are creators in a hiring category, not a separate account type; content is
+  modelled as posts (video only at launch); everything is free at launch; messaging comes after
+  talent discovery and is real-time over WebSockets; creator approval is a manual review.
+- Overview: Professional persona, delivery milestones (§5.1), phases 2 and 3 updated.
+- New specs, Proposed: Talent discovery (TAL-001–009) and Messaging (MSG-001–008; MSG-001 Planned).
+  New prefixes TAL and MSG.
+- Creator onboarding: CRE-002 now requires at least one work sample and one social media handle
+  (Planned); manual review and launch categories added to the business rules.
+- Data model: Video becomes Post with a media type; after-V1 entities added. Glossary terms added.
+- Open questions: OQ-012 partly answered; OQ-023–025 opened.
+
 ## 2026-12-02 — Deprecated code removed
 
 - The partner portal app, partner accounts and endpoints, organizations, KYC, verification cases

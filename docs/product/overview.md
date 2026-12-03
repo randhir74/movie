@@ -49,10 +49,12 @@ The first problem to solve (blueprint §14):
 | --- | --- | --- |
 | **Viewer** — a film and entertainment enthusiast, a fan, a student of acting or filmmaking | Watch and discover film content and new talent | Good feed and search; follow creators; like, comment, save, share |
 | **Creator** — an approved actor, director, cinematographer, writer, editor, theatre artist or other professional | Publish work, build a portfolio and an audience | Simple application; good creator profile; reliable upload; basic engagement statistics |
+| **Professional** — a director, casting director, producer or other hirer. A creator whose category says so, not a separate account type ([ADR 0009](decisions/0009-delivery-milestones-and-professional-model.md)) | Find and hire talent | Talent search by category and city; portfolios with showreels and credits; a safe way to make contact |
 | **Platform team** — Filmera staff using the admin panel | Keep content relevant and safe | Review creator applications and reports; remove content; suspend accounts |
 
-A creator is also a viewer: one person, one account. Creator categories to start with are open
-([OQ-012](open-questions.md)); the blueprint lists actors, directors, cinematographers, screenwriters,
+A creator is also a viewer: one person, one account. Launch categories include acting, dancing,
+comedy and storytelling, plus professional categories such as director and casting director; the
+full list is open ([OQ-012](open-questions.md)). The blueprint also lists actors, directors, cinematographers, screenwriters,
 theatre artists, video creators, producers, editors, casting directors, musicians, choreographers
 and makeup artists.
 
@@ -77,12 +79,31 @@ and makeup artists.
 
 Each phase should create value on its own. Phases after V1 are direction, not commitments.
 
+### 5.1 Delivery milestones
+
+Work is delivered in seven milestones, in order; each is finished end to end before the next
+starts ([ADR 0009](decisions/0009-delivery-milestones-and-professional-model.md)).
+
+| # | Milestone | Phase |
+| --- | --- | --- |
+| 1 | Creator signup and profiles — **in progress** ([ADR 0010](decisions/0010-creator-signup-and-milestone-1-scope.md)) | 1 (V1) |
+| 2 | Creator application and basic admin | 1 (V1) |
+| 3 | Posting photos and videos | 1 (V1) |
+| 4 | Social engagement and feed — **private beta** | 1 (V1) |
+| 5 | Professional profile and [talent discovery](features/talent-discovery.md) | 2 |
+| 6 | [Messaging](features/messaging.md), real time | 2 |
+| 7 | Subscriber-only content, free first | 3 |
+
+Everything is free at launch. Paid subscriptions need their own decision.
+
+### 5.2 Phases
+
 | Phase | Goal | Status |
 | --- | --- | --- |
 | 0 — Foundation and validation | Final name, user journeys, creator categories, approval and moderation rules, conversations with 20–30 potential creators | Proposed |
 | 1 — Social video platform (**V1**) | Viewers discover and watch; approved creators publish; admin reviews | Proposed (V1 PRD pending) |
-| 2 — Creator and professional ecosystem | Portfolios, credits, collaboration requests, casting calls, opportunities | Proposed |
-| 3 — Creator monetisation | Creator subscriptions, exclusive content, payouts | Proposed |
+| 2 — Creator and professional ecosystem | Professional profiles, talent search and opportunity inquiries (milestone 5); messaging (milestone 6); later casting calls | Proposed |
+| 3 — Creator monetisation | Subscriber-only content, free first (milestone 7); paid subscriptions and payouts later | Proposed |
 | 4 — Platform-wide membership | Curated platform subscription, separate from creator memberships | Proposed |
 | 5 — Events and fan experiences | Q&As, screenings, workshops, meet-and-greets | Proposed |
 | 6 — Film campaigns (reward crowdfunding) | Audiences support independent films for non-financial rewards | Proposed |
@@ -103,7 +124,8 @@ Proposed until the V1 PRD is signed off. Requirements are in the feature specs:
 
 ### Out of scope for V1
 
-Paid memberships · creator payouts · casting marketplace · film crowdfunding · celebrity events ·
+Paid memberships · creator payouts · talent search and opportunity inquiries (milestone 5) ·
+messaging (milestone 6) · subscriber-only content (milestone 7) · casting marketplace · film crowdfunding · celebrity events ·
 complex AI recommendations · merchandise · advertising infrastructure.
 
 ## 7. Success measures (proposed)

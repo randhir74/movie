@@ -18,11 +18,11 @@ film-financing marketplace; it changed direction on 2026-12-02
 | Document | What it answers | Status |
 | --- | --- | --- |
 | [Product blueprint](filmera_product_blueprint.md) | The full vision, phases, business model, risks and launch strategy (source document) | Reference |
-| [Product overview](overview.md) | What we are building, for whom, the principles, roadmap and V1 scope | Current |
+| [Product overview](overview.md) | What we are building, for whom, the principles, delivery milestones, roadmap and V1 scope | Current |
 | [Glossary](glossary.md) | Shared vocabulary — use these terms in code, UI and docs | Current |
 | [System overview](system-overview.md) | The app, the admin panel, the API and how they fit together | Current |
 | [Data model](data-model.md) | Core entities, their statuses and lifecycles | Current |
-| **Feature specifications (V1)** | | |
+| **Feature specifications (V1: milestones 1–4)** | | |
 | [Authentication](features/authentication.md) | Login, signup and contacts | API: Live (old two-portal model) · single-app model Proposed |
 | [Profiles](features/profiles.md) | User and creator profiles | Proposed |
 | [Creator onboarding](features/creator-onboarding.md) | Applying for creator privileges and the review of applications | Proposed |
@@ -30,6 +30,9 @@ film-financing marketplace; it changed direction on 2026-12-02
 | [Social engagement](features/social-engagement.md) | Follow, like, comment, save, share, report | Proposed |
 | [Feed and search](features/feed-and-search.md) | Home feed, discovery and search | Proposed |
 | [Administration and moderation](features/administration-and-moderation.md) | The admin panel: applications, reports, removals, suspensions | Proposed |
+| **Feature specifications (after V1)** | | |
+| [Talent discovery](features/talent-discovery.md) | Professional profiles, talent search and opportunity inquiries (milestone 5) | Proposed |
+| [Messaging](features/messaging.md) | Real-time one-to-one messages and message requests (milestone 6) | Proposed |
 | **Deprecated (FilmXFund)** | | |
 | [Partner onboarding: organization & KYC](features/partner-onboarding.md) | Partner organizations and their KYC | Deprecated |
 | [Film proposals](features/film-proposals.md) | Partners proposing films for funding | Deprecated |
@@ -66,6 +69,8 @@ pull requests and tests can reference them reliably.
 | `SOC` | Social engagement |
 | `FEED` | Feed, discovery and search |
 | `ADM` | Administration and moderation |
+| `TAL` | Talent discovery and opportunity inquiries |
+| `MSG` | Messaging |
 | `PLAT` | Cross-cutting platform requirements |
 | `ORG` | *Deprecated:* partner organization and KYC |
 | `PROP` | *Deprecated:* film proposals |

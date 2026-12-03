@@ -43,7 +43,7 @@ Signed-in user ─▶ Apply as a creator ─▶ Category, bio, links, work sampl
 | ID | Requirement | Status |
 | --- | --- | --- |
 | CRE-001 | Any signed-in user without creator privileges can start a creator application. | Proposed |
-| CRE-002 | An application collects: creator category (one, from the launch list), bio and experience, at least one link (Instagram, YouTube or portfolio) or work sample, and an optional introduction video. Full name, username and photo come from the profile. | Proposed |
+| CRE-002 | An application collects: one or more creator categories (from the launch list), bio and experience, social media profiles and links to their best work ([PROF-015–018](profiles.md)), and an optional introduction video. Full name, username and photo come from the profile. | Planned |
 | CRE-003 | A user has at most one application in `SUBMITTED` or `CHANGES_REQUESTED` at a time. | Proposed |
 | CRE-004 | The applicant can see their application's status at any time. | Proposed |
 | CRE-005 | The platform team can approve, reject or request changes. Rejecting and requesting changes always include a reason, which the applicant sees. | Proposed |
@@ -52,15 +52,24 @@ Signed-in user ─▶ Apply as a creator ─▶ Category, bio, links, work sampl
 | CRE-008 | No follower count or follower threshold is asked for or used in the decision. | Proposed |
 | CRE-009 | The applicant is notified when their application is decided. The channel (in-app, email) is set in the V1 PRD. | Proposed |
 | CRE-010 | The platform team can remove creator privileges from an account; its published videos are then unpublished. | Proposed |
+| CRE-011 | A person can sign up directly as a creator: completing profile setup on first login ([PROF-008](profiles.md)) submits their creator application with status `SUBMITTED`. | Planned (milestone 1) |
+| CRE-012 | Until their application is approved, a creator sees that their profile is under review and cannot publish. | Planned (milestone 1) |
 
 ## 5. Business rules
 
+- **Manual review.** The platform team judges each application from the applicant's work and
+  social media handles, then approves or rejects it
+  ([ADR 0009](../decisions/0009-delivery-milestones-and-professional-model.md)).
+- **Professionals apply the same way.** Directors, casting directors and producers are creators in
+  a professional category; there is no separate professional account.
 - **Review criteria** (blueprint §3.3): authenticity, portfolio quality, relevance to film and
   entertainment, originality and ownership rights, professional conduct, content suitability.
 - **Don't shut out emerging talent.** A strong portfolio outweighs an existing audience.
 - **Identity verification** may be required in some cases (blueprint §3.2); when, and how, is open
   ([OQ-016](../open-questions.md)).
-- **Launch categories** are open ([OQ-012](../open-questions.md)).
+- **Launch categories** include acting, dancing, comedy and storytelling, plus professional
+  categories such as director and casting director; the full list is open
+  ([OQ-012](../open-questions.md)).
 - **Re-applying after rejection** is open ([OQ-021](../open-questions.md)).
 
 ## 6. Screens

@@ -35,6 +35,10 @@ target shape; section 3 is what exists in code today, which still follows the ol
   ([Videos](features/videos.md)). Mux and Cloudflare Stream are the candidates
   ([OQ-013](open-questions.md)).
 - **The admin panel is the only staff tool.** It replaces the token-protected on-call API.
+- **Messaging is real time over WebSockets** (milestone 6,
+  [ADR 0009](decisions/0009-delivery-milestones-and-professional-model.md)). Messages are saved
+  first, then pushed; with more than one API instance, they are passed between instances through
+  Redis.
 
 ## 2. Separation rules
 

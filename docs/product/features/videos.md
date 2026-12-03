@@ -14,6 +14,10 @@ them; everyone can watch. Video files go straight from the creator's browser to 
 which encodes them, creates thumbnails and serves playback. Filmera stores only the details and the
 statuses.
 
+From milestone 3, creators post **photos as well as videos** (with audio)
+([ADR 0010](../decisions/0010-creator-signup-and-milestone-1-scope.md)); photo posts will get their
+own requirements when milestone 3 starts.
+
 A video's **duration band**, **content type** and **visibility** are separate: a short film can be
 any length, and length says nothing about who can see it.
 
