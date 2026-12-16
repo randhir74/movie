@@ -13,7 +13,7 @@ database:
       host: localhost
       port: 5432
       user: postgres
-      password: RandhirDtu@1234#
+      password: $LOCAL_POSTGRES_PASSWORD   # set in backend/.env (gitignored); never hardcode
       dbname: randhir.k
     max_idle_conns: 3
     max_open_conns: 5
