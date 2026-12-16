@@ -8,6 +8,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -39,7 +40,7 @@ type Profile struct {
 // GetProfile returns the signed-in user's profile, including their creator
 // application if they have one.
 func (s *UserService) GetProfile(ctx context.Context, sess *models.UserSession) (*Profile, error) {
-	user, err := s.users.GetByID(ctx, sess.UserID)
+	user, err := s.users.GetProfileByID(ctx, sess.UserID)
 	if err != nil {
 		return nil, err
 	}
@@ -50,6 +51,31 @@ func (s *UserService) GetProfile(ctx context.Context, sess *models.UserSession) 
 		return nil, err
 	}
 	return &Profile{User: user, PhotoURL: photoURL(s.files, user.PhotoKey), Creator: creator}, nil
+}
+
+// PublicProfile is another person's public creative profile: no contact details
+// and no creator-application internals.
+type PublicProfile struct {
+	User     *models.User
+	PhotoURL string
+}
+
+// GetPublicProfile returns the public profile for a username. Only active users
+// are shown; anything else returns ErrUserNotFound so suspended or deleted
+// accounts are not exposed.
+func (s *UserService) GetPublicProfile(ctx context.Context, rawUsername string) (*PublicProfile, error) {
+	username := strings.ToLower(strings.TrimSpace(rawUsername))
+	if username == "" {
+		return nil, apperrors.ErrUserNotFound
+	}
+	user, err := s.users.GetByUsername(ctx, username)
+	if err != nil {
+		return nil, err
+	}
+	if !user.IsActive() {
+		return nil, apperrors.ErrUserNotFound
+	}
+	return &PublicProfile{User: user, PhotoURL: photoURL(s.files, user.PhotoKey)}, nil
 }
 
 // UpdateUser sets the user's name, username and bio. It is step 1 of profile
@@ -69,6 +95,15 @@ func (s *UserService) UpdateUser(ctx context.Context, sess *models.UserSession, 
 		userSession.FirstName = deref(user.FirstName)
 		userSession.LastName = deref(user.LastName)
 	}), nil
+}
+
+// UpdateProfile sets the user's extended creative-profile fields (city,
+// availability) and returns the full profile.
+func (s *UserService) UpdateProfile(ctx context.Context, sess *models.UserSession, input models.ProfileInput) (*Profile, error) {
+	if _, err := s.users.UpdateProfile(ctx, sess.UserID, input); err != nil {
+		return nil, err
+	}
+	return s.GetProfile(ctx, sess)
 }
 
 // IsUsernameAvailable reports whether the username is valid and free. The

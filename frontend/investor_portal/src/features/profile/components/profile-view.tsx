@@ -2,6 +2,7 @@ import { ExternalLink, LockKeyhole, Pencil, Play } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
+import { Badge } from "@filmxfund/shared/components/ui/badge";
 import { buttonVariants } from "@filmxfund/shared/components/ui/button";
 import { routes } from "@filmxfund/shared/config/routes";
 import { cn } from "@filmxfund/shared/lib/utils";
@@ -39,11 +40,8 @@ export function ProfileView({ profile }: ProfileViewProps) {
         {creator && creator.categories.length > 0 && (
           <ul className="flex flex-wrap justify-center gap-2">
             {creator.categories.map((category) => (
-              <li
-                key={category.slug}
-                className="rounded-full bg-surface px-3.5 py-1.5 type-label text-fg"
-              >
-                {category.name}
+              <li key={category.slug}>
+                <Badge>{category.name}</Badge>
               </li>
             ))}
           </ul>
@@ -60,7 +58,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={content.openLink(socialPlatformLabel(socialProfile.platform))}
-                  className="grid size-10 place-items-center rounded-md bg-surface text-fg transition-colors hover:text-gold"
+                  className="grid size-11 place-items-center rounded-md bg-surface text-fg transition-colors hover:text-gold"
                 >
                   <SocialIcon platform={socialProfile.platform} className="size-5" />
                 </a>
@@ -84,13 +82,13 @@ export function ProfileView({ profile }: ProfileViewProps) {
 function StatusPill({ creator }: { creator: Creator }) {
   const isUnderReview = creator.status === "SUBMITTED";
   return (
-    <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-tint-gold px-3 py-1 type-overline text-gold">
+    <Badge tone="gold" className="mt-2">
       <span
         aria-hidden
         className={cn("size-1.5 rounded-full bg-gold", isUnderReview && "animate-pulse")}
       />
       {profileContent.statusBadge[creator.status]}
-    </span>
+    </Badge>
   );
 }
 

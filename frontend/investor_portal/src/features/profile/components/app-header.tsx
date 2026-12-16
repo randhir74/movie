@@ -1,4 +1,4 @@
-import { UserRound } from "lucide-react";
+import { Plus, UserRound } from "lucide-react";
 import Link from "next/link";
 
 import { Logo } from "@filmxfund/shared/components/brand/logo";
@@ -15,11 +15,18 @@ export function AppHeader() {
         <div className="mx-auto flex h-16 w-full max-w-form items-center justify-between gap-4">
           <Logo variant="header" />
           <div className="flex items-center gap-2">
+            <Link
+              href={routes.upload}
+              aria-label="New post"
+              className="grid size-11 place-items-center rounded-full border border-line text-fg transition-colors hover:border-gold hover:text-gold"
+            >
+              <Plus aria-hidden className="size-5" />
+            </Link>
             <SettingsMenu />
             <Link
               href={routes.profile}
               aria-label={profileContent.profile.myProfile}
-              className="grid size-8 place-items-center rounded-full bg-gold text-on-gold"
+              className="grid size-11 place-items-center rounded-full bg-gold text-on-gold"
             >
               <UserRound aria-hidden className="size-4" />
             </Link>

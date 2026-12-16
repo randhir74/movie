@@ -46,6 +46,44 @@ func (f *fakeUserStore) ReplacePhotoKey(_ context.Context, _, photoKey string) (
 	return previous, nil
 }
 
+func (f *fakeUserStore) UpdateProfile(_ context.Context, _ string, input models.ProfileInput) (*models.User, error) {
+	if f.user == nil {
+		return nil, apperrors.ErrUserNotFound
+	}
+	if input.City == "" {
+		f.user.City = nil
+	} else {
+		city := input.City
+		f.user.City = &city
+	}
+	f.user.OpenToOpportunities = input.OpenToOpportunities
+	languages := make([]models.UserLanguage, 0, len(input.Languages))
+	for _, language := range input.Languages {
+		languages = append(languages, models.UserLanguage{Language: language})
+	}
+	f.user.Languages = languages
+	crafts := make([]models.Category, 0, len(input.Crafts))
+	for _, slug := range input.Crafts {
+		crafts = append(crafts, models.Category{Slug: slug, Name: slug})
+	}
+	f.user.Categories = crafts
+	return f.user, nil
+}
+
+func (f *fakeUserStore) GetByUsername(_ context.Context, username string) (*models.User, error) {
+	if f.user == nil || f.user.Username == nil || *f.user.Username != username {
+		return nil, apperrors.ErrUserNotFound
+	}
+	return f.user, nil
+}
+
+func (f *fakeUserStore) GetProfileByID(_ context.Context, _ string) (*models.User, error) {
+	if f.user == nil {
+		return nil, apperrors.ErrUserNotFound
+	}
+	return f.user, nil
+}
+
 // fakeFileStore keeps saved files in memory.
 type fakeFileStore struct {
 	files map[string][]byte
@@ -133,6 +171,57 @@ func TestUpdateUserRefusesATakenUsername(t *testing.T) {
 	_, err := svc.UpdateUser(context.Background(), testSession(users.user.ID), models.UserDetails{FirstName: "Asha", Username: "asha"})
 	if !errors.Is(err, apperrors.ErrUsernameTaken) {
 		t.Errorf("err = %v, want ErrUsernameTaken", err)
+	}
+}
+
+func TestUpdateProfileSetsCityCraftsAndLanguages(t *testing.T) {
+	svc, users, _, _ := newTestUserService()
+	sess := &models.UserSession{UserID: users.user.ID.String()}
+
+	profile, err := svc.UpdateProfile(context.Background(), sess, models.ProfileInput{
+		City: "Mumbai", OpenToOpportunities: true,
+		Crafts: []string{"acting"}, Languages: []string{"Hindi", "English"},
+	})
+	if err != nil {
+		t.Fatalf("UpdateProfile: %v", err)
+	}
+	if profile.User.City == nil || *profile.User.City != "Mumbai" {
+		t.Errorf("city = %v, want Mumbai", profile.User.City)
+	}
+	if !profile.User.OpenToOpportunities {
+		t.Errorf("open to opportunities = false, want true")
+	}
+	if len(profile.User.Categories) != 1 || profile.User.Categories[0].Slug != "acting" {
+		t.Errorf("crafts = %v, want [acting]", profile.User.Categories)
+	}
+	if len(profile.User.Languages) != 2 {
+		t.Errorf("languages = %v, want 2", profile.User.Languages)
+	}
+}
+
+func TestGetPublicProfileReturnsActiveUser(t *testing.T) {
+	svc, users, _, _ := newTestUserService()
+	username := "asha"
+	users.user.Username = &username
+	users.user.Status = config.StatusActive
+
+	profile, err := svc.GetPublicProfile(context.Background(), "ASHA")
+	if err != nil {
+		t.Fatalf("GetPublicProfile: %v", err)
+	}
+	if profile.User.Username == nil || *profile.User.Username != "asha" {
+		t.Errorf("username = %v, want asha", profile.User.Username)
+	}
+}
+
+func TestGetPublicProfileHidesSuspendedUser(t *testing.T) {
+	svc, users, _, _ := newTestUserService()
+	username := "asha"
+	users.user.Username = &username
+	users.user.Status = config.StatusSuspended
+
+	if _, err := svc.GetPublicProfile(context.Background(), "asha"); !errors.Is(err, apperrors.ErrUserNotFound) {
+		t.Errorf("err = %v, want ErrUserNotFound", err)
 	}
 }
 

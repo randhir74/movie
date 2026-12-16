@@ -19,6 +19,7 @@ film-financing marketplace; it changed direction on 2026-12-02
 | --- | --- | --- |
 | [Product blueprint](filmera_product_blueprint.md) | The full vision, phases, business model, risks and launch strategy (source document) | Reference |
 | [Product overview](overview.md) | What we are building, for whom, the principles, delivery milestones, roadmap and V1 scope | Current |
+| [Business model](business-model.md) | The strategic bet, moat and monetisation, the Author → Creator → Verified Pro ladder, and how Verified Pro is granted | Proposed |
 | [Glossary](glossary.md) | Shared vocabulary — use these terms in code, UI and docs | Current |
 | [System overview](system-overview.md) | The app, the admin panel, the API and how they fit together | Current |
 | [Data model](data-model.md) | Core entities, their statuses and lifecycles | Current |
@@ -32,6 +33,7 @@ film-financing marketplace; it changed direction on 2026-12-02
 | [Administration and moderation](features/administration-and-moderation.md) | The admin panel: applications, reports, removals, suspensions | Proposed |
 | **Feature specifications (after V1)** | | |
 | [Talent discovery](features/talent-discovery.md) | Professional profiles, talent search and opportunity inquiries (milestone 5) | Proposed |
+| [Casting and hiring](features/casting-and-hiring.md) | Verified hirers, casting calls, video auditions, the Filmera Pro hirer surface and trust & safety | Proposed |
 | [Messaging](features/messaging.md) | Real-time one-to-one messages and message requests (milestone 6) | Proposed |
 | **Deprecated (FilmXFund)** | | |
 | [Partner onboarding: organization & KYC](features/partner-onboarding.md) | Partner organizations and their KYC | Deprecated |
@@ -39,6 +41,7 @@ film-financing marketplace; it changed direction on 2026-12-02
 | [Investor discovery & investment](features/investor-discovery-and-investment.md) | Investors browsing proposals and investing | Deprecated |
 | **Decisions & tracking** | | |
 | [Decision records](decisions/) | Significant product decisions and their reasoning | — |
+| [Competitor teardown](competitor-teardown.md) | Evidence-based comparison vs casting platforms (Talentrack, LetsFAME, …) | Research |
 | [Open questions](open-questions.md) | Unresolved product questions, with owners | Living |
 | [Changelog](CHANGELOG.md) | What changed in these documents, and when | Living |
 

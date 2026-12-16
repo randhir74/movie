@@ -14,6 +14,9 @@ same thing, the one listed here wins.
 | **Creator application** | A user's request for creator privileges: category, bio, links and work samples, reviewed by the platform team. Statuses in the [data model](data-model.md). | — |
 | **Creator category** | The creator's craft, for example acting, dancing, comedy, storytelling, director, casting director. The full launch list is open (OQ-012). | — |
 | **Professional** | A creator in a hiring category, such as director, casting director or producer. Not a separate account type ([ADR 0009](decisions/0009-delivery-milestones-and-professional-model.md)). | — |
+| **Hirer** | A **separate verified account type** (casting director, producer, director, production house) that posts casting calls, views auditions and hires talent. Distinct from Author/Creator/Verified Pro; verified before any hiring action ([Casting and hiring](features/casting-and-hiring.md)). **Proposed.** | Not built yet |
+| **Casting call** | A role a verified hirer posts; talent apply with a video audition. **Proposed.** | — |
+| **Video audition** | A self-tape talent submit to a casting call, visible only to that call's hirer unless the talent opts into a discoverable pool. **Proposed.** | — |
 | **Post** | A piece of content a creator publishes: a photo or a video. | — |
 | **Open to opportunities** | A creator's setting showing they want to be contacted for work. | — |
 | **Talent search** | Searching creators by category, city and language to hire them. | — |

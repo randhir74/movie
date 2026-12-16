@@ -54,6 +54,19 @@ func (s *LocalStorage) Save(_ context.Context, key string, content io.Reader) er
 	return file.Close()
 }
 
+// Open returns the file at key for reading; the caller must close it.
+func (s *LocalStorage) Open(_ context.Context, key string) (io.ReadCloser, error) {
+	path, err := s.pathFor(key)
+	if err != nil {
+		return nil, err
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("failed to open %s: %w", key, err)
+	}
+	return file, nil
+}
+
 // Delete removes the file at key. Deleting a file that doesn't exist is not an error.
 func (s *LocalStorage) Delete(_ context.Context, key string) error {
 	path, err := s.pathFor(key)

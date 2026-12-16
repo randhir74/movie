@@ -187,3 +187,26 @@ var (
 const (
 	BcryptCost = 12
 )
+
+// Media — video posts (A2). Local storage + direct HTTP serving in dev; the
+// internal/media facade can later point at Cloudflare Stream, Cloudinary, etc.
+const (
+	MaxVideoBytes           = 100 << 20 // 100 MB (generous for testing; tighten for prod)
+	VideoFormField          = "video"
+	VideoKeyPrefix          = "videos/"           // storage key: videos/{userID}/{fileID}{ext}
+	VideoThumbnailKeyPrefix = "video-thumbnails/" // storage key: video-thumbnails/{userID}/{fileID}.jpg
+
+	MediaTypePhoto = "PHOTO"
+	MediaTypeVideo = "VIDEO"
+
+	ProcessingUploading  = "UPLOADING"
+	ProcessingProcessing = "PROCESSING"
+	ProcessingReady      = "READY"
+	ProcessingFailed     = "FAILED"
+
+	PublicationDraft     = "DRAFT"
+	PublicationPublished = "PUBLISHED"
+	PublicationRemoved   = "REMOVED"
+
+	VisibilityPublic = "PUBLIC"
+)

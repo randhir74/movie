@@ -3,6 +3,37 @@
 Changes to the product documentation, newest first. Use the requirement IDs and decision numbers
 so each entry can be traced.
 
+## 2026-12-11 — Casting & hiring module; Hirer role; competitor teardown (Proposed)
+
+- New [casting-and-hiring.md](features/casting-and-hiring.md): a **Hirer** verified account type, casting
+  calls, **video auditions** visible only to the call's verified hirer, an opt-in talent pool, and the
+  **Filmera Pro web** hirer surface (gated, hidden from normal users). Requirement area **CAST** (CAST-001..009).
+- **Trust & safety made core:** mandatory hirer verification, talent consent/control, minor protection —
+  framed as a moat, since unverified "producers" + private auditions is a predator/scam risk.
+- Business model updated: the Hirer role + "one graph, two surfaces" (talent in-app, hirers on web, not two
+  apps) + the competitor wedge (content app = cheaper/richer/stickier talent supply than a casting database).
+- New [competitor-teardown.md](competitor-teardown.md) template (Talentrack, LetsFAME, Castkro, Kinosphere,
+  Movie Audition). Added OQ-031 (hirer verification standard), OQ-032 (minors policy). Glossary: Hirer,
+  Casting call, Video audition.
+
+## 2026-12-11 — Business model and participation ladder (Proposed)
+
+- New [business-model.md](business-model.md): the strategic bet (professional network + marketplace, bet B,
+  with an open consumer funnel), the moat and monetisation candidates, and the **Author → Creator →
+  Verified Pro** participation ladder. Proposes **opening posting to everyone** (superseding creator-gated
+  posting) and repurposing the creator-application/review flow as the **Verified Pro** process.
+- Verification principle recorded: verify **identity + professional credibility, not popularity**. OAuth
+  proves account ownership; the linked account's own official/verified status + film credentials prove it;
+  follower count is triage only. External blue checks (now largely paid via Meta Verified) count as
+  identity evidence, **not** an automatic Pro grant.
+- Added OQ-027..OQ-030 (earned-Creator thresholds; external-verification auto-grant; first monetisation
+  wedge; evidence standard for non-social pros). A decision record is still to be written once the bet and
+  ladder are locked; glossary, data model and creator-onboarding specs to be revised then.
+- Added §6.1 **Verification playbook**: referenced claims (named title + role + verifiable link, not free
+  text), AI used **with source access as researcher/triage, never the final judge**, a **claimant-link**
+  (OAuth-owned, publicly-associated account) to stop impostors wearing real credits, photo/liveness as
+  identity-only, human grants the badge, plus a reviewer checklist and a biometrics/vendor compliance note.
+
 ## 2026-12-04 — Web app restyled to the Stitch designs; Next.js 16.5.0
 
 - The web app now follows the Stitch "Cinematic Editorial" design system: Newsreader headings,

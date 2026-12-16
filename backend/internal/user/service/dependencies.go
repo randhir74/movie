@@ -72,7 +72,10 @@ type phoneNormalizer interface {
 // userStore reads and changes a user's own details (implemented by UserRepository).
 type userStore interface {
 	GetByID(ctx context.Context, userID string) (*models.User, error)
+	GetByUsername(ctx context.Context, username string) (*models.User, error)
+	GetProfileByID(ctx context.Context, userID string) (*models.User, error)
 	UpdateDetails(ctx context.Context, userID string, details models.UserDetails) (*models.User, error)
+	UpdateProfile(ctx context.Context, userID string, input models.ProfileInput) (*models.User, error)
 	IsUsernameTaken(ctx context.Context, username, exceptUserID string) (bool, error)
 	ReplacePhotoKey(ctx context.Context, userID, photoKey string) (previousKey *string, err error)
 }

@@ -15,6 +15,10 @@ var (
 	ErrProfileIncomplete  = errors.New("add your name and username before applying as a creator")
 	ErrPhotoTooLarge      = errors.New("the photo must be 5 MB or smaller")
 	ErrUnsupportedPhoto   = errors.New("the photo must be a JPEG, PNG or WebP image")
+	ErrVideoTooLarge      = errors.New("the video is too large")
+	ErrUnsupportedVideo   = errors.New("the video must be an MP4, MOV or WebM")
+	ErrPostNotFound       = errors.New("post not found")
+	ErrNotPostOwner       = errors.New("you can only change your own posts")
 	ErrUnsupportedCountry = errors.New("mobile numbers from this country can't sign up yet")
 
 	// Creator errors

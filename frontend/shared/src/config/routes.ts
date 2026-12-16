@@ -6,6 +6,8 @@ export const routes = {
   setup: "/setup",
   profile: "/profile",
   editProfile: "/profile/edit",
+  /** Upload a new post. */
+  upload: "/upload",
 
   legal: {
     terms: "/terms",

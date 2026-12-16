@@ -1,25 +1,26 @@
-package postgres_client
+package postgres
 
 import (
 	"fmt"
 	"strconv"
 	"time"
 
-	"backend/config"
-	pgcommon "backend/internal/common-pkg/postgres"
+	appconfig "backend/config"
 )
 
-// Defaults for unset values are applied in config (see config.DefaultPG*).
-func ConvertPostgresConfig(dbConfig config.DatabaseConfig) (pgcommon.Config, error) {
+// ConvertConfig builds a postgres Config from the application's database
+// configuration. Defaults for unset values are applied in config (see
+// config.DefaultPG*).
+func ConvertConfig(dbConfig appconfig.DatabaseConfig) (Config, error) {
 	src := dbConfig.Postgres.Source
 
 	port, err := strconv.Atoi(src.Port)
 	if err != nil {
-		return pgcommon.Config{}, fmt.Errorf("invalid postgres port %q: %w", src.Port, err)
+		return Config{}, fmt.Errorf("invalid postgres port %q: %w", src.Port, err)
 	}
 
-	return pgcommon.Config{
-		Source: pgcommon.SourceConfig{
+	return Config{
+		Source: SourceConfig{
 			Host:                      src.Host,
 			Port:                      port,
 			UserName:                  src.User,

@@ -51,6 +51,32 @@ func (ctrl *UserController) UpdateUser(c *gin.Context) {
 	c.JSON(http.StatusOK, dto.ToMeResponse(updated))
 }
 
+// UpdateProfile: PUT /users/me/profile. Sets the extended creative-profile
+// fields (city, open to opportunities) and returns the full profile.
+func (ctrl *UserController) UpdateProfile(c *gin.Context) {
+	var request dto.UpdateProfileRequest
+	sess, ok := bindJSONWithSession(c, &request)
+	if !ok {
+		return
+	}
+	profile, err := ctrl.userService.UpdateProfile(c.Request.Context(), sess, request.ToInput())
+	if err != nil {
+		writeProfileError(c, err, "failed to update profile")
+		return
+	}
+	c.JSON(http.StatusOK, dto.ToProfileResponse(profile))
+}
+
+// GetPublicProfile: GET /profiles/:username. Another person's public creative profile.
+func (ctrl *UserController) GetPublicProfile(c *gin.Context) {
+	profile, err := ctrl.userService.GetPublicProfile(c.Request.Context(), c.Param("username"))
+	if err != nil {
+		writeProfileError(c, err, "failed to load profile")
+		return
+	}
+	c.JSON(http.StatusOK, dto.ToPublicProfileResponse(profile))
+}
+
 // UsernameAvailability: GET /users/username-availability?username=asha.k
 func (ctrl *UserController) UsernameAvailability(c *gin.Context) {
 	var query dto.UsernameAvailabilityQuery

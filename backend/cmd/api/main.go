@@ -16,11 +16,16 @@ import (
 	"backend/internal/user/controller"
 	"backend/internal/user/middleware"
 	"backend/internal/user/models"
-	postgres_client "backend/internal/user/pkg/postgres_client/primary"
 	"backend/internal/user/repository"
 	"backend/internal/user/seed"
 	"backend/internal/user/service"
 	"backend/internal/user/utils"
+
+	"backend/internal/media"
+	postcontroller "backend/internal/post/controller"
+	postmodels "backend/internal/post/models"
+	postrepo "backend/internal/post/repository"
+	postservice "backend/internal/post/service"
 )
 
 // projectRoot walks up from CWD until it finds go.mod, returning that directory.
@@ -73,7 +78,7 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), config.DBConnectTimeout)
 	defer cancel()
 
-	pgConfig, err := postgres_client.ConvertPostgresConfig(cfg.Database)
+	pgConfig, err := pgclient.ConvertConfig(cfg.Database)
 	if err != nil {
 		log.Fatalf("postgres config error: %v", err)
 	}
@@ -91,6 +96,9 @@ func main() {
 		&models.Creator{},
 		&models.CreatorSocialProfile{},
 		&models.CreatorWorkLink{},
+		&models.UserLanguage{},
+		&postmodels.Post{},
+		&postmodels.PostCategory{},
 	); err != nil {
 		log.Fatalf("migration error: %v", err)
 	}
@@ -142,6 +150,11 @@ func main() {
 	userController := controller.NewUserController(userService)
 	creatorController := controller.NewCreatorController(creatorService, socialProfileService, workLinkService)
 
+	videoMedia := media.NewLocalMedia(files, media.NewProcessor(), config.MaxVideoBytes)
+	postRepo := postrepo.NewPostRepository(db)
+	postService := postservice.NewPostService(postRepo, videoMedia, userRepo)
+	postController := postcontroller.NewPostController(postService)
+
 	// Auth middleware
 	requireSession := middleware.RequireSession(config.AppUserType, config.SessionCookie, sessionService)
 
@@ -166,8 +179,17 @@ func main() {
 		users := api.Group("/users", requireSession)
 		users.GET("/username-availability", userController.UsernameAvailability)
 		users.GET("/me/profile", userController.GetProfile)
+		users.PUT("/me/profile", userController.UpdateProfile)
 		users.PUT("/me", userController.UpdateUser)
 		users.POST("/me/photo", userController.UploadPhoto)
+
+		profiles := api.Group("/profiles", requireSession)
+		profiles.GET("/:username", userController.GetPublicProfile)
+
+		posts := api.Group("/posts", requireSession)
+		posts.POST("", postController.CreatePost)
+		posts.GET("/:id", postController.GetPost)
+		posts.DELETE("/:id", postController.DeletePost)
 
 		creators := api.Group("/creators", requireSession)
 		creators.POST("", creatorController.CreateCreatorProfile)

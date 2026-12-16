@@ -2,7 +2,9 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -64,6 +66,18 @@ func (r *UserRepository) GetByID(ctx context.Context, userID string) (*models.Us
 	return r.findBy(ctx, "id", userID)
 }
 
+// GetProfileByID returns the user with crafts and languages preloaded, for their
+// own profile page. ErrUserNotFound if gone.
+func (r *UserRepository) GetProfileByID(ctx context.Context, userID string) (*models.User, error) {
+	return r.findByWithProfile(ctx, "id", userID)
+}
+
+// GetByUsername returns the user with this username (crafts and languages
+// preloaded), or ErrUserNotFound.
+func (r *UserRepository) GetByUsername(ctx context.Context, username string) (*models.User, error) {
+	return r.findByWithProfile(ctx, "username", username)
+}
+
 // AttachContact adds a verified phone number or email to a user that doesn't
 // have one of that type yet. See attachContact for the errors.
 func (r *UserRepository) AttachContact(ctx context.Context, userID string, contact models.LoginIdentifier) error {
@@ -93,6 +107,65 @@ func (r *UserRepository) UpdateDetails(ctx context.Context, userID string, detai
 		return nil, apperrors.ErrUserNotFound
 	}
 	return &user, nil
+}
+
+// UpdateProfile sets the user's extended creative-profile fields (city, open to
+// opportunities), replaces their crafts (by active category slug) and languages,
+// in one transaction, then returns the reloaded user. ErrUserNotFound if the user
+// is gone; ErrInvalidInput if a craft slug is unknown.
+func (r *UserRepository) UpdateProfile(ctx context.Context, userID string, input models.ProfileInput) (*models.User, error) {
+	uid, err := uuid.Parse(userID)
+	if err != nil {
+		return nil, apperrors.ErrUserNotFound
+	}
+	err = r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		result := tx.Model(&models.User{}).Where("id = ?", userID).Updates(map[string]any{
+			"city":                  nullIfEmpty(input.City),
+			"open_to_opportunities": input.OpenToOpportunities,
+		})
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected == 0 {
+			return apperrors.ErrUserNotFound
+		}
+
+		slugs := dedupeNonEmpty(input.Crafts)
+		var categories []models.Category
+		if len(slugs) > 0 {
+			if err := tx.Where("is_active AND slug IN ?", slugs).Find(&categories).Error; err != nil {
+				return err
+			}
+			if len(categories) != len(slugs) {
+				return apperrors.ErrInvalidInput
+			}
+		}
+		if err := tx.Model(&models.User{ID: uid}).Omit("Categories.*").Association("Categories").Replace(categories); err != nil {
+			return err
+		}
+
+		if err := tx.Where("user_id = ?", uid).Delete(&models.UserLanguage{}).Error; err != nil {
+			return err
+		}
+		languages := dedupeNonEmpty(input.Languages)
+		if len(languages) > 0 {
+			rows := make([]models.UserLanguage, 0, len(languages))
+			for _, language := range languages {
+				rows = append(rows, models.UserLanguage{UserID: uid, Language: language})
+			}
+			if err := tx.Create(&rows).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		if errors.Is(err, apperrors.ErrUserNotFound) || errors.Is(err, apperrors.ErrInvalidInput) {
+			return nil, err
+		}
+		return nil, fmt.Errorf("failed to update profile: %w", err)
+	}
+	return r.GetByID(ctx, userID)
 }
 
 // IsUsernameTaken reports whether a user other than exceptUserID has the username.
@@ -133,10 +206,38 @@ func (r *UserRepository) findBy(ctx context.Context, column, value string) (*mod
 	return &user, nil
 }
 
+// findByWithProfile is findBy plus the crafts and languages needed to render a
+// profile. Keep it off the hot lookups (login, author, id checks) that discard them.
+func (r *UserRepository) findByWithProfile(ctx context.Context, column, value string) (*models.User, error) {
+	var user models.User
+	query := r.db.WithContext(ctx).
+		Preload("Categories", func(db *gorm.DB) *gorm.DB { return db.Order("sort_order") }).
+		Preload("Languages")
+	if err := firstOrError(query, &user, apperrors.ErrUserNotFound, column+" = ?", value); err != nil {
+		return nil, err
+	}
+	return &user, nil
+}
+
 // nullIfEmpty stores an optional text field as NULL when it is empty.
 func nullIfEmpty(value string) *string {
 	if value == config.EmptyString {
 		return nil
 	}
 	return &value
+}
+
+// dedupeNonEmpty trims values, drops empties and removes duplicates, keeping order.
+func dedupeNonEmpty(values []string) []string {
+	seen := make(map[string]bool, len(values))
+	result := make([]string, 0, len(values))
+	for _, value := range values {
+		value = strings.TrimSpace(value)
+		if value == "" || seen[value] {
+			continue
+		}
+		seen[value] = true
+		result = append(result, value)
+	}
+	return result
 }

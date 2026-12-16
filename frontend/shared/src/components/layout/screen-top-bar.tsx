@@ -30,7 +30,7 @@ export function ScreenTopBar({ onBack, backLabel, end }: ScreenTopBarProps) {
         type="button"
         onClick={onBack}
         aria-label={backLabel}
-        className="grid size-10 place-items-center rounded-md bg-surface text-fg transition-colors hover:bg-elevated"
+        className="grid size-11 place-items-center rounded-md bg-surface text-fg transition-colors hover:bg-elevated"
       >
         <ArrowLeft aria-hidden className="size-5" />
       </button>
