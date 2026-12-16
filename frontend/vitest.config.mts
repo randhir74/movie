@@ -29,6 +29,6 @@ function packageProject(packageDirectory: string) {
 
 export default defineConfig({
   test: {
-    projects: ["shared", "investor_portal", "partner_portal"].map(packageProject),
+    projects: ["shared", "investor_portal"].map(packageProject),
   },
 });

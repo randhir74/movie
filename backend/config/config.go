@@ -18,22 +18,14 @@ type Config struct {
 	Host     HostConfig     `mapstructure:"host"`
 	JWT      *JWTConfig     `mapstructure:"jwt"`
 	Auth     AuthConfig     `mapstructure:"auth"`
-	OnCall   OnCallConfig   `mapstructure:"oncall"`
-	KYC      KYCConfig      `mapstructure:"kyc"`
+	Storage  StorageConfig  `mapstructure:"storage"`
 }
 
-// KYCConfig lists, per user type (config.Partner / config.Investor), the
-// documents a new KYC asks for. Each one becomes a verification case with its
-// document. Values must be models.DocumentTypes; the KYC handler checks them
-// at startup.
-type KYCConfig struct {
-	Documents map[string][]string `mapstructure:"documents"`
-}
-
-// OnCallConfig holds the static token on-call engineers use for support APIs.
-// An empty token disables the on-call APIs.
-type OnCallConfig struct {
-	Token string `mapstructure:"token"`
+// StorageConfig says where uploaded files (profile photos) are kept and the
+// public URL they are served from.
+type StorageConfig struct {
+	LocalDir      string `mapstructure:"local_dir"`
+	PublicBaseURL string `mapstructure:"public_base_url"`
 }
 
 // AuthConfig holds the login settings that differ per environment.
@@ -45,6 +37,9 @@ type AuthConfig struct {
 	SessionTTLHours          int  `mapstructure:"session_ttl_hours"`
 	UseDefaultOTP            bool `mapstructure:"use_default_otp"` // every OTP is DefaultOTP; local only
 	SecureCookies            bool `mapstructure:"secure_cookies"`
+	// AllowedPhoneRegions are the ISO 3166 country codes whose mobile numbers can
+	// log in. Each country adds SMS cost and fraud risk, so the list starts small.
+	AllowedPhoneRegions []string `mapstructure:"allowed_phone_regions"`
 }
 
 func (a AuthConfig) OTPTTL() time.Duration { return time.Duration(a.OTPTTLSeconds) * time.Second }
@@ -182,12 +177,12 @@ func validateConfig(cfg *Config) error {
 		return fmt.Errorf("host.port is required")
 	}
 
-	if cfg.Auth.UseDefaultOTP && cfg.Server.Env != Local {
-		return fmt.Errorf("auth.use_default_otp is only allowed in %s", Local)
+	if cfg.Storage.LocalDir == EmptyString || cfg.Storage.PublicBaseURL == EmptyString {
+		return fmt.Errorf("storage.local_dir and storage.public_base_url are required")
 	}
 
-	if token := cfg.OnCall.Token; token != EmptyString && len(token) < MinOnCallTokenLength {
-		return fmt.Errorf("oncall.token must be at least %d characters", MinOnCallTokenLength)
+	if cfg.Auth.UseDefaultOTP && cfg.Server.Env != Local {
+		return fmt.Errorf("auth.use_default_otp is only allowed in %s", Local)
 	}
 
 	applyDefaults(cfg)
@@ -208,6 +203,9 @@ func applyDefaults(cfg *Config) {
 	setDefault(&auth.OTPResendCooldownSeconds, DefaultOTPResendCooldownSeconds)
 	setDefault(&auth.OTPMaxAttempts, DefaultOTPMaxAttempts)
 	setDefault(&auth.SessionTTLHours, DefaultSessionTTLHours)
+	if len(auth.AllowedPhoneRegions) == 0 {
+		auth.AllowedPhoneRegions = []string{DefaultPhoneRegion}
+	}
 }
 
 func setDefault(v *int, def int) {

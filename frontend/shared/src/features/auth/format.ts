@@ -1,8 +1,8 @@
 import { groupDigits } from "@filmxfund/shared/lib/format";
 
-import { COUNTRY_DIALING_CODE, MOBILE_NUMBER_GROUP_SIZE } from "./constants";
+import type { PhoneCountry } from "./constants";
 
-/** "9876543210" -> "+91 98765 43210" */
-export function formatMobileNumber(nationalNumber: string): string {
-  return `${COUNTRY_DIALING_CODE} ${groupDigits(nationalNumber, MOBILE_NUMBER_GROUP_SIZE)}`;
+/** ("9876543210", India) -> "+91 98765 43210" */
+export function formatMobileNumber(nationalDigits: string, country: PhoneCountry): string {
+  return `${country.dialCode} ${groupDigits(nationalDigits, country.digitGroupSize)}`;
 }

@@ -1,10 +1,9 @@
 packages:
   - investor_portal
-  - partner_portal
   - shared
 
 # One version of each dependency for the whole frontend. Packages refer to these
-# with "catalog:" so the two portal apps can never drift apart.
+# with "catalog:" so the apps can never drift apart.
 catalog:
   "@hookform/resolvers": ^6.0.0
   "@tailwindcss/turbopack": ^4
@@ -16,7 +15,7 @@ catalog:
   class-variance-authority: ^0.7.1
   clsx: ^2.1.1
   lucide-react: ^1.61.0
-  next: 16.4.2
+  next: 16.5.0
   react: 19.3.0
   react-dom: 19.3.0
   react-hook-form: ^7.90.0

@@ -27,8 +27,6 @@ redis:
   password: $REDIS_PASSWORD
   db: $REDIS_DB
 
-decentro:
-  base_url: $BASE_URL  # https://in.decentro.tech
 
 auth:
   otp_ttl_seconds: $AUTH_OTP_TTL_SECONDS                          # default 300
@@ -36,20 +34,9 @@ auth:
   otp_max_attempts: $AUTH_OTP_MAX_ATTEMPTS                        # default 5
   session_ttl_hours: $AUTH_SESSION_TTL_HOURS                      # default 168
   use_default_otp: false
+  allowed_phone_regions: [IN]   # ISO 3166 country codes that can sign up (OQ-026)
   secure_cookies: true
 
-oncall:
-  token: $ONCALL_TOKEN   # static token for on-call APIs (min 32 chars); empty disables them
-
-kyc:
-  # Documents a new KYC asks for, per user type: one verification case and one
-  # document each. Investor KYC isn't created yet; its list is used once it is.
-  documents:
-    partner:
-      - certificate_of_incorporation
-      - memorandum_of_association
-      - organization_pan
-      - gst_verification
-    investor:
-      - pan_card
-      - aadhaar
+storage:
+  local_dir: $STORAGE_LOCAL_DIR
+  public_base_url: $STORAGE_PUBLIC_BASE_URL

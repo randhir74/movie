@@ -2,37 +2,33 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import type { Portal } from "@filmxfund/shared/config/routes";
-
 import { authApi } from "./api";
 import type { SendOtpRequest, VerifyOtpRequest } from "./types";
 
 export const authKeys = {
-  me: (portal: Portal) => ["auth", portal, "me"] as const,
+  me: ["auth", "me"] as const,
 };
 
-export function useMe(portal: Portal) {
-  return useQuery({ queryKey: authKeys.me(portal), queryFn: () => authApi.me(portal) });
+export function useMe() {
+  return useQuery({ queryKey: authKeys.me, queryFn: authApi.me });
 }
 
-export function useSendOtp(portal: Portal) {
+export function useSendOtp() {
+  return useMutation({ mutationFn: (body: SendOtpRequest) => authApi.sendOtp(body) });
+}
+
+export function useVerifyOtp() {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: SendOtpRequest) => authApi.sendOtp(portal, body),
+    mutationFn: (body: VerifyOtpRequest) => authApi.verifyOtp(body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: authKeys.me }),
   });
 }
 
-export function useVerifyOtp(portal: Portal) {
-  const qc = useQueryClient();
+export function useLogout() {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: VerifyOtpRequest) => authApi.verifyOtp(portal, body),
-    onSuccess: () => qc.invalidateQueries({ queryKey: authKeys.me(portal) }),
-  });
-}
-
-export function useLogout(portal: Portal) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: () => authApi.logout(portal),
-    onSettled: () => qc.clear(),
+    mutationFn: authApi.logout,
+    onSettled: () => queryClient.clear(),
   });
 }

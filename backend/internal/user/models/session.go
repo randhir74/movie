@@ -6,16 +6,18 @@ import "time"
 // without a DB call, so it must be updated whenever these fields change
 // (see SessionService.UpdateUserSessions).
 type UserSession struct {
-	SessionID   string    `json:"-"`
-	UserType    string    `json:"user_type"`
-	ProfileID   string    `json:"profile_id"` // investor_users.id or partner_users.id
-	PhoneNumber string    `json:"phone_number"`
-	Email       string    `json:"email"`
-	FirstName   string    `json:"first_name"`
-	LastName    string    `json:"last_name"`
-	KYCStatus   string    `json:"kyc_status"`
-	Status      string    `json:"status"`
-	CreatedAt   time.Time `json:"created_at"`
+	SessionID     string    `json:"-"`
+	UserType      string    `json:"user_type"`
+	UserID        string    `json:"user_id"` // users.id
+	PhoneNumber   string    `json:"phone_number"`
+	Email         string    `json:"email"`
+	Username      string    `json:"username"`
+	FirstName     string    `json:"first_name"`
+	LastName      string    `json:"last_name"`
+	PhotoURL      string    `json:"photo_url"`
+	CreatorStatus string    `json:"creator_status"` // empty until the user applies as a creator
+	Status        string    `json:"status"`
+	CreatedAt     time.Time `json:"created_at"`
 }
 
 // LoginIdentifier is what the user logs in with: a phone number or an email.

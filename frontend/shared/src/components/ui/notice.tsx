@@ -7,6 +7,7 @@ const toneClassNames = {
   neutral: "notice-neutral",
   danger: "notice-danger",
   positive: "notice-positive",
+  info: "notice-info",
 } as const;
 
 export interface NoticeProps extends ComponentProps<"div"> {

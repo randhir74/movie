@@ -8,9 +8,8 @@ import (
 
 // --- Requests ---
 
-// Send phone_number or email; if both are sent, phone_number is used (the partner
-// portal logs in by email only and ignores phone_number). Used both
-// to log in and, signed in, to add a contact (/{portal}/contacts/otp/*).
+// Send phone_number or email; if both are sent, phone_number is used. Used both
+// to log in and, signed in, to add a contact (/contacts/otp/*).
 type SendOTPRequest struct {
 	PhoneNumber string `json:"phone_number"`
 	Email       string `json:"email"`
@@ -34,27 +33,33 @@ type VerifyOTPResponse struct {
 	IsNewUser bool `json:"is_new_user"`
 }
 
+// MeResponse is the signed-in user as the app needs it on every page. An empty
+// username means profile setup isn't finished; an empty creator_status means
+// the user hasn't applied as a creator.
 type MeResponse struct {
-	UserID      string    `json:"user_id"`
-	ProfileID   string    `json:"profile_id"`
-	PhoneNumber string    `json:"phone_number"`
-	Email       string    `json:"email"`
-	FirstName   string    `json:"first_name"`
-	LastName    string    `json:"last_name"`
-	KYCStatus   string    `json:"kyc_status"`
-	Status      string    `json:"status"`
-	CreatedAt   time.Time `json:"created_at"`
+	UserID        string    `json:"user_id"`
+	PhoneNumber   string    `json:"phone_number"`
+	Email         string    `json:"email"`
+	Username      string    `json:"username"`
+	FirstName     string    `json:"first_name"`
+	LastName      string    `json:"last_name"`
+	PhotoURL      string    `json:"photo_url"`
+	CreatorStatus string    `json:"creator_status"`
+	Status        string    `json:"status"`
+	CreatedAt     time.Time `json:"created_at"`
 }
 
 func ToMeResponse(sess *models.UserSession) MeResponse {
 	return MeResponse{
-		ProfileID:   sess.ProfileID,
-		PhoneNumber: sess.PhoneNumber,
-		Email:       sess.Email,
-		FirstName:   sess.FirstName,
-		LastName:    sess.LastName,
-		KYCStatus:   sess.KYCStatus,
-		Status:      sess.Status,
-		CreatedAt:   sess.CreatedAt,
+		UserID:        sess.UserID,
+		PhoneNumber:   sess.PhoneNumber,
+		Email:         sess.Email,
+		Username:      sess.Username,
+		FirstName:     sess.FirstName,
+		LastName:      sess.LastName,
+		PhotoURL:      sess.PhotoURL,
+		CreatorStatus: sess.CreatorStatus,
+		Status:        sess.Status,
+		CreatedAt:     sess.CreatedAt,
 	}
 }

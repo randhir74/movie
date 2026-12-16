@@ -1,6 +1,6 @@
 /*
  * App stylesheet entry, imported once in app/layout.tsx. All styles are shared by
- * both portal apps and live in shared/src/styles; add new classes there.
+ * the app and live in shared/src/styles; add new classes there.
  */
 @import "../../../shared/src/styles/globals.css";
 

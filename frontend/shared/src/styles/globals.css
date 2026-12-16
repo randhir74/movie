@@ -3,10 +3,9 @@
  *
  *   tokens.css      design tokens (colors, fonts, radius, widths) → Tailwind theme
  *   base.css        element defaults (body, focus ring, selection)
- *   typography.css  one class per Figma text style: type-h1, type-body, type-overline…
+ *   typography.css  one class per text style: type-h1, type-body, type-overline…
  *   layout.css      page-container, section-y
- *   components.css  btn, card, field, notice, badge, checkbox…
- *   effects.css     decorative backgrounds (bg-spotlight)
+ *   components.css  btn, card, field, notice, badge, chip, avatar…
  *
  * Rule of thumb: if a style repeats on two screens, it belongs in one of these
  * files, not in a component's className.
@@ -18,4 +17,3 @@
 @import "./typography.css";
 @import "./layout.css";
 @import "./components.css";
-@import "./effects.css";

@@ -2,10 +2,15 @@
 
 | | |
 | --- | --- |
-| **Status** | Planned |
+| **Status** | Deprecated |
 | **Portals** | Partner (create and manage) · Investor (view, once approved) |
-| **Last reviewed** | 2026-10-23 |
+| **Last reviewed** | 2026-12-02 |
 | **Related** | [Partner onboarding](partner-onboarding.md) · [Investor discovery & investment](investor-discovery-and-investment.md) |
+
+> **Deprecated 2026-12-02.** Filmera no longer raises money for films or offers financial returns. Reward-based film
+> campaigns with non-financial rewards are a later phase (Phase 6), to be specified separately
+> ([ADR 0007](../decisions/0007-pivot-to-film-social-video-platform.md)). This spec is kept for
+> history; its requirement IDs are never reused.
 
 ## 1. Overview
 
@@ -61,15 +66,15 @@ Draft ─▶ Submitted ─▶ Under review ─┬─▶ Approved ─▶ Fundrais
 
 | ID | Requirement | Status |
 | --- | --- | --- |
-| PROP-001 | A partner can create, edit and save a proposal as a draft at any time, regardless of KYC status. | Planned |
-| PROP-002 | Submitting validates that all required sections are complete and lists what is missing. | Planned |
-| PROP-003 | Every proposal belongs to the partner's organization. | Planned |
-| PROP-004 | A proposal can move to **Fundraising** only when it is **Approved** and the organization's KYC is **VERIFIED**. | Proposed |
-| PROP-005 | "Changes requested" and "Rejected" always include written feedback shown to the partner. | Planned |
-| PROP-006 | A proposal's full status history (who, what, when) is kept and shown to the partner. | Planned |
-| PROP-007 | Once submitted, a proposal is read-only for the partner until changes are requested. | Planned |
-| PROP-008 | All amounts are in INR and displayed with Indian grouping (₹4,20,00,000 or ₹4.20 Cr). | Planned |
-| PROP-009 | Projections are labelled as projections wherever they appear; no proposal may state or imply guaranteed returns. | Planned |
+| PROP-001 | A partner can create, edit and save a proposal as a draft at any time, regardless of KYC status. | Deprecated |
+| PROP-002 | Submitting validates that all required sections are complete and lists what is missing. | Deprecated |
+| PROP-003 | Every proposal belongs to the partner's organization. | Deprecated |
+| PROP-004 | A proposal can move to **Fundraising** only when it is **Approved** and the organization's KYC is **VERIFIED**. | Deprecated |
+| PROP-005 | "Changes requested" and "Rejected" always include written feedback shown to the partner. | Deprecated |
+| PROP-006 | A proposal's full status history (who, what, when) is kept and shown to the partner. | Deprecated |
+| PROP-007 | Once submitted, a proposal is read-only for the partner until changes are requested. | Deprecated |
+| PROP-008 | All amounts are in INR and displayed with Indian grouping (₹4,20,00,000 or ₹4.20 Cr). | Deprecated |
+| PROP-009 | Projections are labelled as projections wherever they appear; no proposal may state or imply guaranteed returns. | Deprecated |
 
 ## 6. Open points
 

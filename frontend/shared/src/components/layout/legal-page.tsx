@@ -15,7 +15,7 @@ export interface LegalPageProps {
   document: LegalDocument;
 }
 
-/** Legal documents are the same in every portal; each app routes to this. */
+/** A legal document page; the app routes /terms and /privacy to this. */
 export function LegalPage({ document }: LegalPageProps) {
   return <PagePlaceholder title={siteConfig.legalLinks[document].label} />;
 }

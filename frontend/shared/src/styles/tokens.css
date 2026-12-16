@@ -1,13 +1,13 @@
 /*
- * Design tokens — mirror the "Color" and "Dimension" variable collections in
- * Figma (Design System page). Change values here and in Figma together.
+ * Design tokens — mirror the "Cinematic Editorial" design system in the Stitch
+ * project "Filmera — Milestone 1". Change values here and in Stitch together.
  *
  * Each token becomes Tailwind utilities automatically:
  *   --color-surface   → bg-surface, text-surface, border-surface …
  *   --radius-md       → rounded-md
  *   --container-form  → max-w-form
  *
- * Spacing: Tailwind's default scale is 4px-based and matches Figma's
+ * Spacing: Tailwind's default scale is 4px-based and matches the designs'
  * (p-4 = 16px, gap-6 = 24px, py-30 = 120px). No custom spacing tokens needed.
  */
 @theme {
@@ -48,16 +48,15 @@
 
   /* Fonts — variables injected by next/font in app/layout.tsx */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-dm-serif), ui-serif, Georgia, serif;
+  --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
 
-  /* Radius — kept tight on purpose (editorial, not bubbly) */
+  /* Radius — controls use md (8px), cards lg (12px); full circles only for avatars */
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 12px;
 
   /* Layout widths */
   --container-page: 1440px; /* desktop frame; content is 1312 + 64px margins */
-  --container-reading: 720px; /* long-form text: synopsis, disclosures */
+  --container-reading: 720px; /* long-form text */
   --container-form: 500px; /* auth and single-column forms */
-  --container-settings: 960px; /* forms with a label column: organization setup, settings */
 }

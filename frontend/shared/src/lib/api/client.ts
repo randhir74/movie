@@ -29,12 +29,6 @@ export class ApiError extends Error {
     return typeof value === "number" ? value : undefined;
   }
 
-  /** Reads a string field from the error response body, if present. */
-  stringField(fieldName: string): string | undefined {
-    const value = this.bodyField(fieldName);
-    return typeof value === "string" ? value : undefined;
-  }
-
   private bodyField(fieldName: string): unknown {
     if (!this.body || typeof this.body !== "object" || !(fieldName in this.body)) return undefined;
     return (this.body as Record<string, unknown>)[fieldName];
@@ -78,10 +72,21 @@ export function buildInit({ method = "GET", body, signal, headers }: RequestOpti
   };
 }
 
-/** `path` is relative to `/api`, e.g. `apiFetch("/investor/me")`. */
+/** `path` is relative to `/api`, e.g. `apiFetch("/me")`. */
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const response = await fetch(`/api${path}`, {
     ...buildInit(options),
+    credentials: "same-origin",
+  });
+  return parseResponse<T>(response);
+}
+
+/** Sends a multipart form (e.g. a photo upload) to `/api{path}` with POST. */
+export async function apiUpload<T>(path: string, formData: FormData): Promise<T> {
+  const response = await fetch(`/api${path}`, {
+    method: "POST",
+    body: formData,
+    headers: { Accept: "application/json" },
     credentials: "same-origin",
   });
   return parseResponse<T>(response);

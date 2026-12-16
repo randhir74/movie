@@ -1,23 +1,8 @@
 /** Mirrors backend/internal/user/dto/auth_dto.go — keep in sync. */
 
-/**
- * Investor KYC uses the lower-case values; a partner's organization KYC uses the
- * upper-case ones (backend models/kyc.go). One vocabulary is still open (OQ-003).
- */
-export type KycStatus =
-  | "not_started"
-  | "in_progress"
-  | "under_review"
-  | "verified"
-  | "rejected"
-  | "PENDING"
-  | "SUBMITTED"
-  | "REQUIRES_ACTION"
-  | "VERIFIED"
-  | "REJECTED";
 export type AccountStatus = "active" | "suspended" | "deleted";
 
-/** How a portal's users log in: the investor portal by mobile number, the partner portal by email. */
+/** Which contact the login screen asks for. The app uses the mobile number. */
 export type LoginContactType = "phone" | "email";
 
 /** The contact an OTP is sent to: one of the two, never both. */
@@ -40,16 +25,24 @@ export interface VerifyOtpResponse {
   is_new_user: boolean;
 }
 
+/** Mirrors config.CreatorStatus* in backend/config/constants.go. */
+export type CreatorStatus =
+  "SUBMITTED" | "CHANGES_REQUESTED" | "APPROVED" | "REJECTED" | "DEACTIVATED" | "REVOKED";
+
 export interface Me {
-  profile_id: string;
+  user_id: string;
   /** E.164, e.g. "+919876543210". Empty until the user verifies a mobile number. */
   phone_number: string;
   /** Empty until the user verifies an email. */
   email: string;
-  /** Investors only; empty for partners and for investors who haven't finished signup. */
+  /** Empty until the user has finished step 1 of profile setup. */
+  username: string;
   first_name: string;
   last_name: string;
-  kyc_status: KycStatus;
+  /** Empty until the user uploads a photo. */
+  photo_url: string;
+  /** Empty until the user applies as a creator. */
+  creator_status: CreatorStatus | "";
   status: AccountStatus;
   created_at: string;
 }

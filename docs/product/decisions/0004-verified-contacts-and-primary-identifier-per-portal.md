@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Accepted; partner login amended by [0005](0005-partner-login-by-email-only.md) (email only) |
+| **Status** | Accepted; partner login amended by [0005](0005-partner-login-by-email-only.md). Per-portal parts (decisions on which identifier each portal leads with) superseded by [0008](0008-one-app-and-admin-panel.md); verified-contacts-only still applies |
 | **Date** | 2026-10-23 |
 | **Deciders** | Product team |
 | **Amends** | [0002](0002-passwordless-otp-login.md) (which identifier each portal leads with) |

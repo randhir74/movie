@@ -1,7 +1,7 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
-import { CircleX } from "lucide-react";
+import { ChevronDown, CircleX } from "lucide-react";
 import { useId, useRef, type ComponentProps, type ReactNode } from "react";
 
 import { groupDigits } from "@filmxfund/shared/lib/format";
@@ -16,10 +16,13 @@ export interface PhoneFieldProps extends Omit<
   /** National number digits only, e.g. "9876543210". */
   value: string;
   onValueChange: (digits: string) => void;
-  /** Shown before the input, e.g. "+91". */
-  dialingCode: string;
-  /** Emoji flag shown next to the dialing code. */
-  countryFlag?: string;
+  /** Countries in the picker before the number. */
+  countries: readonly PhoneFieldCountry[];
+  /** ISO code of the selected country. */
+  countryCode: string;
+  onCountryChange: (countryCode: string) => void;
+  /** Accessible name of the country picker. */
+  countryLabel: string;
   maxDigits: number;
   /** Digits per space-separated group in the displayed number. */
   digitGroupSize: number;
@@ -30,13 +33,23 @@ export interface PhoneFieldProps extends Omit<
   labelAside?: ReactNode;
 }
 
-/** Mobile number input with a fixed country code. Shows "98765 43210", reports digits only. */
+/** A country in the picker: shown as "🇮🇳 +91". */
+export interface PhoneFieldCountry {
+  code: string;
+  name: string;
+  dialCode: string;
+  flag: string;
+}
+
+/** Mobile number input with a country code picker. Shows "98765 43210", reports digits only. */
 export function PhoneField({
   label,
   value,
   onValueChange,
-  dialingCode,
-  countryFlag,
+  countries,
+  countryCode,
+  onCountryChange,
+  countryLabel,
   maxDigits,
   digitGroupSize,
   clearButtonLabel,
@@ -64,10 +77,21 @@ export function PhoneField({
       labelAside={labelAside}
     >
       <div className="field-group">
-        <span className="flex shrink-0 items-center gap-2 border-r border-line pr-3">
-          {countryFlag && <span aria-hidden>{countryFlag}</span>}
-          {dialingCode}
-        </span>
+        <div className="relative flex shrink-0 items-center border-r border-line pr-2">
+          <select
+            aria-label={countryLabel}
+            value={countryCode}
+            onChange={(event) => onCountryChange(event.target.value)}
+            className="field-group-select"
+          >
+            {countries.map((country) => (
+              <option key={country.code} value={country.code} aria-label={country.name}>
+                {country.flag} {country.dialCode}
+              </option>
+            ))}
+          </select>
+          <ChevronDown aria-hidden className="pointer-events-none -ml-5 size-4 text-fg-subtle" />
+        </div>
         <input
           ref={inputRef}
           type="tel"

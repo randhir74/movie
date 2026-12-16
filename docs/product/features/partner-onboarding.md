@@ -2,10 +2,15 @@
 
 | | |
 | --- | --- |
-| **Status** | In development |
+| **Status** | Deprecated |
 | **Portal** | Partner |
-| **Last reviewed** | 2026-10-23 |
+| **Last reviewed** | 2026-12-02 |
 | **Related** | [Authentication](authentication.md) · [Data model](../data-model.md) · [ADR 0003](../decisions/0003-partner-organization-kyc-first.md) · [ADR 0004](../decisions/0004-verified-contacts-and-primary-identifier-per-portal.md) |
+
+> **Deprecated 2026-12-02.** Filmera no longer has partner organizations or organization KYC
+> ([ADR 0007](../decisions/0007-pivot-to-film-social-video-platform.md)). This spec is kept for
+> history; its requirement IDs are never reused.
+> The code it describes was removed on 2026-12-02.
 
 ## 1. Overview
 
@@ -58,24 +63,24 @@ First code verified ─▶ Partner account ─▶ Organization (no details yet) 
 
 | ID | Requirement | Status |
 | --- | --- | --- |
-| ORG-001 | Creating a partner account (the first verified code on the partner portal) creates exactly **one organization** owned by that partner user. | Live (API) |
-| ORG-002 | Creating an organization creates its **KYC record** with verification type `ORGANIZATION` and status **`PENDING`**, in the same transaction — an organization never exists without its KYC record. | Live (API) |
-| ORG-003 | An organization records: legal name, display name, organization type, address, website, and the registration identifiers that apply to its type (CIN, LLPIN, GSTIN). The partner can enter them in organization setup (ORG-015) and submits them with KYC (ORG-012); none is required to create the organization. | Live |
-| ORG-004 | Organization types: Individual, Private Limited, LLP, Partnership, Public Limited, Others. | Live (API validation) |
-| ORG-005 | CIN, LLPIN and GSTIN are stored upper-case; the organization email is stored lower-case. | Live (on-call update) |
-| ORG-006 | Operations can correct an organization's details through the on-call API (partial update; required fields cannot be blanked). | Live |
-| ORG-007 | The partner portal shows the organization's KYC status everywhere it matters, with the next step for the partner. | Planned |
-| ORG-008 | Partners submit verification details/documents, moving KYC from `PENDING` (or `REQUIRES_ACTION`) to `SUBMITTED`. | Planned |
-| ORG-009 | Operations move KYC to `VERIFIED`, `REQUIRES_ACTION` or `REJECTED`; `REJECTED` and `REQUIRES_ACTION` always include a reason shown to the partner. | Partly live: through document decisions (ORG-018); a whole-KYC rejection is open ([OQ-010](../open-questions.md)) |
-| ORG-010 | Missing organization details or a KYC that is not `VERIFIED` never block the partner from logging in or using the portal. Requirements for fundraising are defined with that feature. | Planned |
-| ORG-011 | Investor KYC (verification type `INDIVIDUAL`) uses the same KYC record and statuses. | Planned (later release) |
-| ORG-012 | Organization details (ORG-003) are reviewed and submitted with the KYC documents (ORG-008). They are never required at signup; the partner may enter them earlier (ORG-015). | Planned |
-| ORG-013 | The organization's registered email is copied at signup from the creating partner's verified email; it is not entered separately. It is stored on the organization and unique across organizations. Partners sign up by email only ([AUTH-023](authentication.md)), so every organization has one from the start. | Live (API) |
-| ORG-015 | After their **first** login, a partner is offered **organization setup**: legal name, display name, type, the registration number for that type, GSTIN, registered address and website. Every field is optional, and **Skip for now** leaves without saving. Saving sends only what changed and does not change the KYC status. The same screen is reachable later from the dashboard. | Live |
-| ORG-016 | Until an organization has a legal name and type, the partner dashboard shows a reminder card linking to organization setup. It never blocks anything (ORG-010). | Live |
-| ORG-017 | The registration number asked for depends on the organization type: **CIN** for private and public limited companies, **LLPIN** for LLPs, none for partnerships, sole proprietors and others. **GSTIN** is optional for every type. Formats are checked in the app and the API: CIN `U12345MH2020PTC123456`, LLPIN `AAB-1234`, GSTIN `27ABCDE1234F1Z5`. A value already used by another organization is refused on that field. | Live (proposed answer to [OQ-002](../open-questions.md)) |
-| ORG-018 | Operations review **one document at a time**: `VERIFIED`, `REJECTED` or `REQUIRES_ACTION`, with who decided and a reason unless verified. The document's case takes the same status. The KYC is then recomputed from all its cases: any case `REJECTED` or `REQUIRES_ACTION` → KYC `REQUIRES_ACTION`; every case `VERIFIED` → KYC `VERIFIED`; otherwise it stays in progress (a KYC that was `VERIFIED` or `REQUIRES_ACTION` returns to `PENDING`). A `REJECTED` KYC is never changed by a document decision. All in one transaction. Decisions from a verification provider (for example Decentro) will use the same path ([ADR 0006](../decisions/0006-document-review-rolls-up-to-kyc.md)). | Live (on-call API) |
-| ORG-014 | Creating a KYC record also creates one **verification case** per required document, each with one **verification document** awaiting upload, all `PENDING` and in the same transaction. The required documents are configured per user type; for organizations: certificate of incorporation, memorandum of association, organization PAN, GST verification. | Live (API) |
+| ORG-001 | Creating a partner account (the first verified code on the partner portal) creates exactly **one organization** owned by that partner user. | Deprecated |
+| ORG-002 | Creating an organization creates its **KYC record** with verification type `ORGANIZATION` and status **`PENDING`**, in the same transaction — an organization never exists without its KYC record. | Deprecated |
+| ORG-003 | An organization records: legal name, display name, organization type, address, website, and the registration identifiers that apply to its type (CIN, LLPIN, GSTIN). The partner can enter them in organization setup (ORG-015) and submits them with KYC (ORG-012); none is required to create the organization. | Deprecated |
+| ORG-004 | Organization types: Individual, Private Limited, LLP, Partnership, Public Limited, Others. | Deprecated |
+| ORG-005 | CIN, LLPIN and GSTIN are stored upper-case; the organization email is stored lower-case. | Deprecated |
+| ORG-006 | Operations can correct an organization's details through the on-call API (partial update; required fields cannot be blanked). | Deprecated |
+| ORG-007 | The partner portal shows the organization's KYC status everywhere it matters, with the next step for the partner. | Deprecated |
+| ORG-008 | Partners submit verification details/documents, moving KYC from `PENDING` (or `REQUIRES_ACTION`) to `SUBMITTED`. | Deprecated |
+| ORG-009 | Operations move KYC to `VERIFIED`, `REQUIRES_ACTION` or `REJECTED`; `REJECTED` and `REQUIRES_ACTION` always include a reason shown to the partner. | Deprecated |
+| ORG-010 | Missing organization details or a KYC that is not `VERIFIED` never block the partner from logging in or using the portal. Requirements for fundraising are defined with that feature. | Deprecated |
+| ORG-011 | Investor KYC (verification type `INDIVIDUAL`) uses the same KYC record and statuses. | Deprecated |
+| ORG-012 | Organization details (ORG-003) are reviewed and submitted with the KYC documents (ORG-008). They are never required at signup; the partner may enter them earlier (ORG-015). | Deprecated |
+| ORG-013 | The organization's registered email is copied at signup from the creating partner's verified email; it is not entered separately. It is stored on the organization and unique across organizations. Partners sign up by email only ([AUTH-023](authentication.md)), so every organization has one from the start. | Deprecated |
+| ORG-015 | After their **first** login, a partner is offered **organization setup**: legal name, display name, type, the registration number for that type, GSTIN, registered address and website. Every field is optional, and **Skip for now** leaves without saving. Saving sends only what changed and does not change the KYC status. The same screen is reachable later from the dashboard. | Deprecated |
+| ORG-016 | Until an organization has a legal name and type, the partner dashboard shows a reminder card linking to organization setup. It never blocks anything (ORG-010). | Deprecated |
+| ORG-017 | The registration number asked for depends on the organization type: **CIN** for private and public limited companies, **LLPIN** for LLPs, none for partnerships, sole proprietors and others. **GSTIN** is optional for every type. Formats are checked in the app and the API: CIN `U12345MH2020PTC123456`, LLPIN `AAB-1234`, GSTIN `27ABCDE1234F1Z5`. A value already used by another organization is refused on that field. | Deprecated |
+| ORG-018 | Operations review **one document at a time**: `VERIFIED`, `REJECTED` or `REQUIRES_ACTION`, with who decided and a reason unless verified. The document's case takes the same status. The KYC is then recomputed from all its cases: any case `REJECTED` or `REQUIRES_ACTION` → KYC `REQUIRES_ACTION`; every case `VERIFIED` → KYC `VERIFIED`; otherwise it stays in progress (a KYC that was `VERIFIED` or `REQUIRES_ACTION` returns to `PENDING`). A `REJECTED` KYC is never changed by a document decision. All in one transaction. Decisions from a verification provider (for example Decentro) will use the same path ([ADR 0006](../decisions/0006-document-review-rolls-up-to-kyc.md)). | Deprecated |
+| ORG-014 | Creating a KYC record also creates one **verification case** per required document, each with one **verification document** awaiting upload, all `PENDING` and in the same transaction. The required documents are configured per user type; for organizations: certificate of incorporation, memorandum of association, organization PAN, GST verification. | Deprecated |
 
 ## 5. Business rules
 

@@ -1,29 +1,23 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, CircleAlert, Lock } from "lucide-react";
+import { ArrowRight, CircleAlert } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 
+import { ScreenTopBar } from "@filmxfund/shared/components/layout/screen-top-bar";
 import { Button } from "@filmxfund/shared/components/ui/button";
 import { Notice } from "@filmxfund/shared/components/ui/notice";
 import { PhoneField } from "@filmxfund/shared/components/ui/phone-field";
-import type { Portal } from "@filmxfund/shared/config/routes";
-import { cn } from "@filmxfund/shared/lib/utils";
 
-import {
-  COUNTRY_DIALING_CODE,
-  COUNTRY_FLAG,
-  MOBILE_NUMBER_GROUP_SIZE,
-  MOBILE_NUMBER_LENGTH,
-  OTP_LENGTH,
-} from "../constants";
+import { findPhoneCountry, OTP_LENGTH, PHONE_COUNTRIES } from "../constants";
 import { phoneContact, type LoginContact } from "../contact";
 import { authContent } from "../content";
 import { getResendWaitSeconds, getSendOtpErrorMessage, isInvalidContactError } from "../errors";
 import { useSendOtp } from "../hooks";
 import { phoneFormSchema, type PhoneFormInput, type PhoneFormOutput } from "../schemas";
 import { AuthHeading } from "./auth-heading";
-import { LoginStepFooter } from "./login-step-footer";
+import { LegalConsent } from "./legal-consent";
+import { LoginHero } from "./login-hero";
 
 const content = authContent.phoneStep;
 
@@ -35,34 +29,31 @@ export interface CodeSentDetails {
 }
 
 export interface PhoneStepProps {
-  portal: Portal;
   initialNationalNumber: string;
-  /** What happens when the contact has no account yet; differs per portal. */
-  newUserNotice: string;
+  initialCountryCode: string;
   onCodeSent: (details: CodeSentDetails) => void;
 }
 
 /** Step 1: collect the mobile number and request an OTP. */
 export function PhoneStep({
-  portal,
   initialNationalNumber,
-  newUserNotice,
+  initialCountryCode,
   onCodeSent,
 }: PhoneStepProps) {
-  const sendOtp = useSendOtp(portal);
+  const sendOtp = useSendOtp();
   const form = useForm<PhoneFormInput, unknown, PhoneFormOutput>({
     resolver: zodResolver(phoneFormSchema),
-    defaultValues: { phone: initialNationalNumber },
+    defaultValues: { countryCode: initialCountryCode, phone: initialNationalNumber },
   });
 
-  const enteredDigitCount = useWatch({ control: form.control, name: "phone" }).length;
+  const countryCode = useWatch({ control: form.control, name: "countryCode" });
+  const country = findPhoneCountry(countryCode);
   const phoneError = form.formState.errors.phone?.message;
-  const isPartiallyEntered = enteredDigitCount > 0 && enteredDigitCount < MOBILE_NUMBER_LENGTH;
   const requestError =
     sendOtp.error && !isInvalidContactError(sendOtp.error) ? sendOtp.error : null;
 
-  const handleSubmit = form.handleSubmit(({ phone: nationalNumber }) => {
-    const contact = phoneContact(nationalNumber);
+  const handleSubmit = form.handleSubmit(({ phone: nationalDigits, countryCode: code }) => {
+    const contact = phoneContact(nationalDigits, findPhoneCountry(code));
     sendOtp.mutate(contact.request, {
       onSuccess: (response) =>
         onCodeSent({
@@ -76,17 +67,19 @@ export function PhoneStep({
         if (waitSeconds !== undefined) {
           onCodeSent({ contact, resendInSeconds: waitSeconds });
         } else if (isInvalidContactError(error)) {
-          form.setError("phone", {
-            message: authContent.validation.phoneInvalid(MOBILE_NUMBER_LENGTH),
-          });
+          form.setError("phone", { message: authContent.validation.phoneNotAccepted });
         }
       },
     });
   });
 
   return (
-    <div className="flex flex-col gap-8">
-      <AuthHeading title={authContent.loginTitle} description={content.description(OTP_LENGTH)} />
+    <div className="flex flex-1 flex-col gap-8">
+      <div className="flex flex-col gap-4">
+        <ScreenTopBar />
+        <LoginHero />
+      </div>
+      <AuthHeading title={authContent.loginTitle} description={content.description} />
 
       <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-6">
         <Controller
@@ -102,24 +95,19 @@ export function PhoneStep({
                 if (phoneError) form.clearErrors("phone");
               }}
               onBlur={field.onBlur}
-              dialingCode={COUNTRY_DIALING_CODE}
-              countryFlag={COUNTRY_FLAG}
-              maxDigits={MOBILE_NUMBER_LENGTH}
-              digitGroupSize={MOBILE_NUMBER_GROUP_SIZE}
+              countries={PHONE_COUNTRIES}
+              countryCode={countryCode}
+              onCountryChange={(code) => {
+                form.setValue("countryCode", code);
+                if (phoneError) form.clearErrors("phone");
+              }}
+              countryLabel={content.countryLabel}
+              maxDigits={country.nationalNumberLength}
+              digitGroupSize={country.digitGroupSize}
+              placeholder={content.phonePlaceholder}
               clearButtonLabel={content.clearPhone}
-              hint={content.phoneHint}
-              hintIcon={Lock}
               error={phoneError}
               autoFocus
-              labelAside={
-                isPartiallyEntered && (
-                  <span
-                    className={cn("type-label-s", phoneError ? "text-danger-fg" : "text-fg-subtle")}
-                  >
-                    {content.digitCount(enteredDigitCount, MOBILE_NUMBER_LENGTH)}
-                  </span>
-                )
-              }
             />
           )}
         />
@@ -130,13 +118,16 @@ export function PhoneStep({
           </Notice>
         )}
 
-        <Button type="submit" variant="primary" size="lg" block isLoading={sendOtp.isPending}>
-          {sendOtp.isPending ? content.submitting : content.submit}
-          {!sendOtp.isPending && <ArrowRight aria-hidden />}
-        </Button>
+        <div className="flex flex-col gap-3">
+          <Button type="submit" variant="primary" size="lg" block isLoading={sendOtp.isPending}>
+            {sendOtp.isPending ? content.submitting : content.submit}
+            {!sendOtp.isPending && <ArrowRight aria-hidden />}
+          </Button>
+          <p className="text-center type-body-s text-fg-subtle">{content.codeNote(OTP_LENGTH)}</p>
+        </div>
       </form>
 
-      <LoginStepFooter newUserNotice={newUserNotice} />
+      <LegalConsent />
     </div>
   );
 }

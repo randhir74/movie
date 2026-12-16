@@ -22,33 +22,22 @@ func NewAuthController(authService *service.AuthService, cfg config.AuthConfig) 
 	return &AuthController{authService: authService, cfg: cfg}
 }
 
-// Per-portal handlers: each passes its portal and session cookie to the shared flow.
-
-func (ctrl *AuthController) SendInvestorOTP(c *gin.Context) {
-	ctrl.sendOTP(c, config.Investor)
+// SendOTP: POST /auth/otp/send
+func (ctrl *AuthController) SendOTP(c *gin.Context) {
+	ctrl.sendOTP(c, config.AppUserType)
 }
 
-func (ctrl *AuthController) SendPartnerOTP(c *gin.Context) {
-	ctrl.sendOTP(c, config.Partner)
+// VerifyOTP: POST /auth/otp/verify. Logs in, creating the user at signup.
+func (ctrl *AuthController) VerifyOTP(c *gin.Context) {
+	ctrl.verifyOTP(c, config.AppUserType, config.SessionCookie)
 }
 
-func (ctrl *AuthController) VerifyInvestorOTP(c *gin.Context) {
-	ctrl.verifyOTP(c, config.Investor, config.InvestorSessionCookie)
+// Logout: POST /auth/logout
+func (ctrl *AuthController) Logout(c *gin.Context) {
+	ctrl.logout(c, config.SessionCookie)
 }
 
-func (ctrl *AuthController) VerifyPartnerOTP(c *gin.Context) {
-	ctrl.verifyOTP(c, config.Partner, config.PartnerSessionCookie)
-}
-
-func (ctrl *AuthController) InvestorLogout(c *gin.Context) {
-	ctrl.logout(c, config.InvestorSessionCookie)
-}
-
-func (ctrl *AuthController) PartnerLogout(c *gin.Context) {
-	ctrl.logout(c, config.PartnerSessionCookie)
-}
-
-// GetMe serves /investor/me and /partner/me from the session in Redis.
+// GetMe serves GET /me from the session in Redis.
 func (ctrl *AuthController) GetMe(c *gin.Context) {
 	sess, err := appctx.GetSession(c)
 	if err != nil {

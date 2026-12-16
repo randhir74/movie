@@ -19,8 +19,8 @@ import (
 )
 
 // OTPService sends and checks one-time codes for a contact (phone number or
-// email). Codes are scoped by portal and purpose, so a code sent to log in to the
-// investor portal can't log in to the partner portal or add a contact.
+// email). Codes are scoped by user type and purpose, so a code sent to log in
+// can't be used to add a contact, and vice versa.
 //
 //	otp:{userType}:{purpose}:{contactType}:{value}           -> OTPEntry JSON (ttl: auth.otp_ttl_seconds)
 //	otp_attempts:{userType}:{purpose}:{contactType}:{value}  -> wrong tries so far
@@ -143,12 +143,18 @@ func (s *OTPService) deliverOTP(_ context.Context, contact models.LoginIdentifie
 
 // resolveContact decides whether the request is for a phone number or an email.
 // The phone number wins if both are given; the result is normalized.
-func resolveContact(rawPhone, rawEmail string) (models.LoginIdentifier, error) {
+// contactResolver reads the phone number or email a request logs in with.
+type contactResolver struct {
+	phones phoneNormalizer
+}
+
+// resolve returns the normalized contact; if both are sent, the phone number is used.
+func (r contactResolver) resolve(rawPhone, rawEmail string) (models.LoginIdentifier, error) {
 	hasPhone := strings.TrimSpace(rawPhone) != config.EmptyString
 	hasEmail := strings.TrimSpace(rawEmail) != config.EmptyString
 	switch {
 	case hasPhone:
-		phone, err := utils.NormalizePhone(rawPhone)
+		phone, err := r.phones.Normalize(rawPhone)
 		if err != nil {
 			return models.LoginIdentifier{}, err
 		}

@@ -10,9 +10,8 @@ export interface TextareaFieldProps extends Omit<ComponentProps<"textarea">, "id
   label: ReactNode;
   hint?: ReactNode;
   error?: string;
-  /** Small text on the right of the label row, e.g. "Optional". */
+  /** Small text on the right of the label row, e.g. a character counter. */
   labelAside?: ReactNode;
-  /** Wrapper class; use `textareaClassName` to style the textarea itself. */
   className?: string;
   textareaClassName?: string;
 }
@@ -25,7 +24,6 @@ export function TextareaField({
   labelAside,
   className,
   textareaClassName,
-  rows = 3,
   ...textareaProps
 }: TextareaFieldProps) {
   const inputId = useId();
@@ -40,7 +38,6 @@ export function TextareaField({
       className={className}
     >
       <textarea
-        rows={rows}
         className={cn("field field-multiline", textareaClassName)}
         {...getFieldInputProps(inputId, { hasHint: Boolean(hint), hasError: Boolean(error) })}
         {...textareaProps}

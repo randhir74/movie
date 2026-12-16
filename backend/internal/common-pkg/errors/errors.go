@@ -9,23 +9,29 @@ var (
 	// Input errors
 	ErrInvalidInput = errors.New("invalid input")
 
-	// Profile errors
-	ErrProfileExists    = errors.New("user details are already set")
-	ErrInvestorNotFound = errors.New("investor not found")
-	ErrPartnerNotFound  = errors.New("partner not found")
+	// User errors
+	ErrUserNotFound       = errors.New("user not found")
+	ErrUsernameTaken      = errors.New("this username is taken")
+	ErrProfileIncomplete  = errors.New("add your name and username before applying as a creator")
+	ErrPhotoTooLarge      = errors.New("the photo must be 5 MB or smaller")
+	ErrUnsupportedPhoto   = errors.New("the photo must be a JPEG, PNG or WebP image")
+	ErrVideoTooLarge      = errors.New("the video is too large")
+	ErrUnsupportedVideo   = errors.New("the video must be an MP4, MOV or WebM")
+	ErrPostNotFound       = errors.New("post not found")
+	ErrNotPostOwner       = errors.New("you can only change your own posts")
+	ErrUnsupportedCountry = errors.New("mobile numbers from this country can't sign up yet")
+
+	// Creator errors
+	ErrCreatorExists      = errors.New("you have already applied as a creator")
+	ErrCreatorNotFound    = errors.New("you haven't applied as a creator yet")
+	ErrCreatorNotEditable = errors.New("this creator profile can't be changed in its current status")
+	ErrLinkNotFound       = errors.New("link not found")
+	ErrLinkLimitReached   = errors.New("you've reached the maximum number of links")
+	ErrLastLinkRequired   = errors.New("keep at least one social profile or work link so we can review your work")
 
 	// Contact errors
 	ErrContactInUse      = errors.New("email or phone number already in use")
 	ErrContactAlreadySet = errors.New("this account already has a verified contact of this type")
-
-	// Organization errors
-	ErrOrganizationNotFound = errors.New("organization not found")
-	ErrDuplicateValue       = errors.New("value already used by another organization")
-
-	// KYC errors
-	ErrKYCNotFound                  = errors.New("kyc not found")
-	ErrVerificationCaseNotFound     = errors.New("verification case not found")
-	ErrVerificationDocumentNotFound = errors.New("verification document not found")
 
 	// Session errors
 	ErrUnauthenticated = errors.New("not authenticated")
@@ -67,13 +73,3 @@ func (e *ContactInUseError) Error() string {
 	return "This " + e.ContactLabel + " is linked to another account. Log in with it instead."
 }
 func (e *ContactInUseError) Unwrap() error { return ErrContactInUse }
-
-// DuplicateValueError means a unique organization field (cin, llpin, gstin,
-// email) already holds this value on another organization. It matches
-// ErrDuplicateValue with errors.Is and names the API field.
-type DuplicateValueError struct {
-	Field string
-}
-
-func (e *DuplicateValueError) Error() string { return ErrDuplicateValue.Error() + ": " + e.Field }
-func (e *DuplicateValueError) Unwrap() error { return ErrDuplicateValue }

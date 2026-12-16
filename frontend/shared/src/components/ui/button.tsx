@@ -13,6 +13,7 @@ export const buttonVariants = cva("btn", {
     variant: {
       primary: "btn-primary",
       secondary: "btn-secondary",
+      tonal: "btn-tonal",
       ghost: "btn-ghost",
     },
     size: {

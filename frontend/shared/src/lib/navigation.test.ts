@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { getSafeRedirectPath, withRedirectParam } from "./navigation";
 
-const FALLBACK = "/investor";
+const FALLBACK = "/profile";
 
 describe("getSafeRedirectPath", () => {
-  it.each(["/films", "/investor/portfolio?tab=1"])("allows same-site path %s", (path) => {
+  it.each(["/profile", "/profile/edit?tab=1"])("allows same-site path %s", (path) => {
     expect(getSafeRedirectPath(path, FALLBACK)).toBe(path);
   });
 

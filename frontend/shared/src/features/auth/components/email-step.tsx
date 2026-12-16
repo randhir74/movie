@@ -4,10 +4,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, CircleAlert } from "lucide-react";
 import { useForm } from "react-hook-form";
 
+import { ScreenTopBar } from "@filmxfund/shared/components/layout/screen-top-bar";
 import { Button } from "@filmxfund/shared/components/ui/button";
 import { Notice } from "@filmxfund/shared/components/ui/notice";
 import { TextField } from "@filmxfund/shared/components/ui/text-field";
-import type { Portal } from "@filmxfund/shared/config/routes";
 
 import { OTP_LENGTH } from "../constants";
 import { emailContact } from "../contact";
@@ -16,22 +16,20 @@ import { getResendWaitSeconds, getSendOtpErrorMessage, isInvalidContactError } f
 import { useSendOtp } from "../hooks";
 import { emailFormSchema, type EmailFormInput, type EmailFormOutput } from "../schemas";
 import { AuthHeading } from "./auth-heading";
-import { LoginStepFooter } from "./login-step-footer";
+import { LegalConsent } from "./legal-consent";
+import { LoginHero } from "./login-hero";
 import type { CodeSentDetails } from "./phone-step";
 
 const content = authContent.emailStep;
 
 export interface EmailStepProps {
-  portal: Portal;
   initialEmail: string;
-  /** What happens when the email has no account yet; differs per portal. */
-  newUserNotice: string;
   onCodeSent: (details: CodeSentDetails) => void;
 }
 
 /** Step 1 for email logins: collect the email and request an OTP. */
-export function EmailStep({ portal, initialEmail, newUserNotice, onCodeSent }: EmailStepProps) {
-  const sendOtp = useSendOtp(portal);
+export function EmailStep({ initialEmail, onCodeSent }: EmailStepProps) {
+  const sendOtp = useSendOtp();
   const form = useForm<EmailFormInput, unknown, EmailFormOutput>({
     resolver: zodResolver(emailFormSchema),
     defaultValues: { email: initialEmail },
@@ -62,17 +60,19 @@ export function EmailStep({ portal, initialEmail, newUserNotice, onCodeSent }: E
   });
 
   return (
-    <div className="flex flex-col gap-8">
-      <AuthHeading title={authContent.loginTitle} description={content.description(OTP_LENGTH)} />
+    <div className="flex flex-1 flex-col gap-8">
+      <div className="flex flex-col gap-4">
+        <ScreenTopBar />
+        <LoginHero />
+      </div>
+      <AuthHeading title={authContent.loginTitle} description={content.description} />
 
       <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-6">
         <TextField
           label={content.emailLabel}
           type="email"
           autoComplete="email"
-          inputMode="email"
           placeholder={content.emailPlaceholder}
-          hint={content.emailHint}
           error={form.formState.errors.email?.message}
           autoFocus
           {...form.register("email")}
@@ -84,13 +84,16 @@ export function EmailStep({ portal, initialEmail, newUserNotice, onCodeSent }: E
           </Notice>
         )}
 
-        <Button type="submit" variant="primary" size="lg" block isLoading={sendOtp.isPending}>
-          {sendOtp.isPending ? content.submitting : content.submit}
-          {!sendOtp.isPending && <ArrowRight aria-hidden />}
-        </Button>
+        <div className="flex flex-col gap-3">
+          <Button type="submit" variant="primary" size="lg" block isLoading={sendOtp.isPending}>
+            {sendOtp.isPending ? content.submitting : content.submit}
+            {!sendOtp.isPending && <ArrowRight aria-hidden />}
+          </Button>
+          <p className="text-center type-body-s text-fg-subtle">{content.codeNote(OTP_LENGTH)}</p>
+        </div>
       </form>
 
-      <LoginStepFooter newUserNotice={newUserNotice} />
+      <LegalConsent />
     </div>
   );
 }

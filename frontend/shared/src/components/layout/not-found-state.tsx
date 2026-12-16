@@ -6,7 +6,7 @@ import { appContent } from "@filmxfund/shared/content/app-content";
 const content = appContent.notFound;
 
 export interface NotFoundStateProps {
-  /** Where the recovery button goes; each portal has its own best next page. */
+  /** Where the recovery button goes. */
   actionHref: string;
   actionLabel: string;
 }
