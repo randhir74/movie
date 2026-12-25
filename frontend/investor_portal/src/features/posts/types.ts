@@ -12,14 +12,27 @@ export interface PostAuthor {
   open_to_opportunities: boolean;
 }
 
+export interface PostMediaItem {
+  position: number;
+  media_type: string;
+  media_url: string;
+  thumbnail_url: string;
+  duration_seconds: number | null;
+  alt_text: string;
+  processing_status: string;
+}
+
 export interface Post {
   id: string;
   media_type: string;
   media_url: string;
   thumbnail_url: string;
   duration_seconds: number | null;
+  media_count: number;
+  media: PostMediaItem[];
   caption: string;
   crafts: Craft[];
+  tags: string[];
   processing_status: string;
   publication_status: string;
   published_at: string | null;

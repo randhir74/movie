@@ -3,6 +3,7 @@ package controller
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -15,11 +16,27 @@ import (
 )
 
 type PostController struct {
-	posts *service.PostService
+	posts         *service.PostService
+	maxVideoBytes int64
 }
 
-func NewPostController(posts *service.PostService) *PostController {
-	return &PostController{posts: posts}
+func NewPostController(posts *service.PostService, maxVideoBytes int64) *PostController {
+	return &PostController{posts: posts, maxVideoBytes: maxVideoBytes}
+}
+
+// createPostFromUploadsRequest finalizes a set of resumable uploads into one
+// ordered gallery post.
+type createPostFromUploadsRequest struct {
+	Items          []finalizeItemRequest `json:"items"`
+	Caption        string                `json:"caption"`
+	Crafts         []string              `json:"crafts"`
+	Tags           []string              `json:"tags"`
+	IdempotencyKey string                `json:"idempotency_key"`
+}
+
+type finalizeItemRequest struct {
+	UploadID string `json:"upload_id"`
+	AltText  string `json:"alt_text"`
 }
 
 // CreatePost: POST /posts. Multipart: the video in the "video" field, plus
@@ -30,7 +47,7 @@ func (ctrl *PostController) CreatePost(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, config.MaxVideoBytes+config.MultipartFormMemory)
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, ctrl.maxVideoBytes+config.MultipartFormMemory)
 	fileHeader, err := c.FormFile(config.VideoFormField)
 	var tooLarge *http.MaxBytesError
 	switch {
@@ -52,8 +69,39 @@ func (ctrl *PostController) CreatePost(c *gin.Context) {
 		MediaType: config.MediaTypeVideo,
 		Caption:   c.PostForm("caption"),
 		Crafts:    c.PostFormArray("crafts"),
+		Tags:      c.PostFormArray("tags"),
 	}
 	view, err := ctrl.posts.CreatePost(c.Request.Context(), sess.UserID, input, file)
+	if err != nil {
+		writePostError(c, err, "failed to create post")
+		return
+	}
+	c.JSON(http.StatusCreated, dto.ToPostResponse(view))
+}
+
+// CreatePostFromUploads: POST /posts/from-uploads. Finalizes completed resumable
+// uploads into one ordered gallery post. JSON body:
+// { items:[{upload_id, alt_text?}], caption?, crafts?[], idempotency_key? }.
+func (ctrl *PostController) CreatePostFromUploads(c *gin.Context) {
+	sess, err := appctx.GetSession(c)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	var req createPostFromUploadsRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
+		return
+	}
+	items := make([]models.FinalizeItem, 0, len(req.Items))
+	for _, item := range req.Items {
+		if strings.TrimSpace(item.UploadID) == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "each item needs an upload_id"})
+			return
+		}
+		items = append(items, models.FinalizeItem{UploadID: item.UploadID, AltText: item.AltText})
+	}
+	view, err := ctrl.posts.CreatePostFromUploads(c.Request.Context(), sess.UserID, items, req.Caption, req.Crafts, req.Tags, req.IdempotencyKey)
 	if err != nil {
 		writePostError(c, err, "failed to create post")
 		return

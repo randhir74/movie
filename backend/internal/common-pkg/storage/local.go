@@ -87,8 +87,14 @@ func (s *LocalStorage) URL(key string) string {
 // pathFor maps a key to a path inside the root directory, refusing keys that
 // would escape it.
 func (s *LocalStorage) pathFor(key string) (string, error) {
+	return resolveKeyPath(s.rootDir, key)
+}
+
+// resolveKeyPath joins key onto rootDir, refusing any key that would escape it.
+// Shared by LocalStorage and LocalChunkedStore.
+func resolveKeyPath(rootDir, key string) (string, error) {
 	if !filepath.IsLocal(key) {
 		return "", fmt.Errorf("invalid storage key %q", key)
 	}
-	return filepath.Join(s.rootDir, key), nil
+	return filepath.Join(rootDir, key), nil
 }

@@ -178,3 +178,11 @@ docker run -p 3000:3000 filmxfund-investor
 ```
 
 `BACKEND_URL` is a build arg because rewrites are compiled into the build output.
+
+# Backend → http://localhost:8080
+
+cd movie/backend && HOST_TYPE=local go run ./cmd/api
+
+# Frontend → http://localhost:3000 (proxies /api → :8080)
+
+cd movie/frontend && pnpm --filter investor_portal dev

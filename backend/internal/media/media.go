@@ -8,6 +8,7 @@ package media
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -18,6 +19,10 @@ import (
 	"backend/config"
 	apperrors "backend/internal/common-pkg/errors"
 )
+
+// mediaMagicBytes is how many leading bytes the detectors need to recognise a
+// video container or an image from its magic number (WebP needs 12).
+const mediaMagicBytes = 12
 
 // Asset is a stored video and the result of processing it.
 type Asset struct {
@@ -79,6 +84,58 @@ func (m *LocalMedia) StoreRaw(ctx context.Context, userID string, content io.Rea
 		return Asset{}, err
 	}
 	return Asset{Key: key, ProcessingStatus: config.ProcessingProcessing}, nil
+}
+
+// AdoptUpload promotes a finished resumable upload into the media store without
+// reading it fully into memory (unlike StoreRaw, which is fine only for the
+// small single-POST path): it peeks the first bytes to detect the format, then
+// streams the rest straight to storage. open returns a fresh reader over the
+// finished upload bytes. ErrUnsupportedVideo if the bytes are not a recognised,
+// browser-playable video.
+func (m *LocalMedia) AdoptUpload(ctx context.Context, userID, mediaType string, open func() (io.ReadCloser, error)) (Asset, error) {
+	reader, err := open()
+	if err != nil {
+		return Asset{}, err
+	}
+	defer reader.Close()
+
+	header := make([]byte, mediaMagicBytes)
+	read, err := io.ReadFull(reader, header)
+	switch {
+	case errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, io.EOF):
+		header = header[:read] // a file shorter than the magic number; detection will reject it
+	case err != nil:
+		return Asset{}, fmt.Errorf("failed to read upload: %w", err)
+	}
+
+	keyPrefix, extension, status, err := m.classify(mediaType, header)
+	if err != nil {
+		return Asset{}, err
+	}
+	key := keyPrefix + userID + "/" + uuid.NewString() + extension
+	content := io.MultiReader(bytes.NewReader(header), reader)
+	if err := m.files.Save(ctx, key, content); err != nil {
+		return Asset{}, err
+	}
+	return Asset{Key: key, ProcessingStatus: status}, nil
+}
+
+// classify picks the storage prefix, file extension and initial processing
+// status for a media type, rejecting bytes that aren't a supported format.
+// Photos are READY at once (no transcode yet); videos start PROCESSING.
+func (m *LocalMedia) classify(mediaType string, header []byte) (keyPrefix, extension, status string, err error) {
+	if mediaType == config.MediaTypePhoto {
+		extension, ok := detectImageExtension(header)
+		if !ok {
+			return "", "", "", apperrors.ErrUnsupportedPhoto
+		}
+		return config.PostPhotoKeyPrefix, extension, config.ProcessingReady, nil
+	}
+	extension, ok := detectVideoExtension(header)
+	if !ok {
+		return "", "", "", apperrors.ErrUnsupportedVideo
+	}
+	return config.VideoKeyPrefix, extension, config.ProcessingProcessing, nil
 }
 
 // Process improves an already-stored video best-effort: +faststart remux, a
@@ -152,6 +209,24 @@ func detectVideoExtension(raw []byte) (string, bool) {
 	}
 	if len(raw) >= 4 && raw[0] == 0x1A && raw[1] == 0x45 && raw[2] == 0xDF && raw[3] == 0xA3 { // WebM / Matroska
 		return ".webm", true
+	}
+	return "", false
+}
+
+// detectImageExtension recognises the browser-friendly photo formats from their
+// magic bytes. HEIC/HEIF (which also start with an "ftyp" box) is deliberately
+// not matched, so it is rejected with a clear message rather than stored as an
+// undisplayable file.
+func detectImageExtension(raw []byte) (string, bool) {
+	if len(raw) >= 3 && raw[0] == 0xFF && raw[1] == 0xD8 && raw[2] == 0xFF { // JPEG
+		return ".jpg", true
+	}
+	if len(raw) >= 8 && raw[0] == 0x89 && raw[1] == 0x50 && raw[2] == 0x4E && raw[3] == 0x47 &&
+		raw[4] == 0x0D && raw[5] == 0x0A && raw[6] == 0x1A && raw[7] == 0x0A { // PNG
+		return ".png", true
+	}
+	if len(raw) >= 12 && string(raw[0:4]) == "RIFF" && string(raw[8:12]) == "WEBP" { // WebP
+		return ".webp", true
 	}
 	return "", false
 }

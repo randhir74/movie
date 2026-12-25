@@ -38,5 +38,11 @@ auth:
   secure_cookies: false
 
 storage:
-  local_dir: ./uploads                           # profile photos are saved here
+  local_dir: ./uploads                           # profile photos + finished videos are saved here
   public_base_url: http://localhost:8080/media   # served by the API at /media
+  temp_dir: ./upload-tmp                          # in-progress resumable-upload chunks (NOT served)
+
+media:
+  max_video_bytes: 524288000      # 500 MB — one limit for both upload paths
+  upload_ttl_hours: 24            # an unfinished resumable upload lives this long
+  reaper_interval_minutes: 30     # how often abandoned uploads are cleaned up

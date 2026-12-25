@@ -21,6 +21,18 @@ var (
 	ErrNotPostOwner       = errors.New("you can only change your own posts")
 	ErrUnsupportedCountry = errors.New("mobile numbers from this country can't sign up yet")
 
+	// Resumable / chunked upload errors
+	ErrUploadNotFound   = errors.New("upload not found")
+	ErrNotUploadOwner   = errors.New("not your upload")
+	ErrOffsetConflict   = errors.New("upload offset does not match; re-check the current offset")
+	ErrUploadIncomplete = errors.New("upload is not complete")
+	ErrUploadNotActive  = errors.New("this upload can no longer receive data")
+	ErrTooManyUploads   = errors.New("you have too many uploads in progress; finish or cancel one first")
+
+	// Multi-media post errors
+	ErrNoMediaItems      = errors.New("add at least one photo or video")
+	ErrTooManyMediaItems = errors.New("a post can have at most 10 items")
+
 	// Creator errors
 	ErrCreatorExists      = errors.New("you have already applied as a creator")
 	ErrCreatorNotFound    = errors.New("you haven't applied as a creator yet")

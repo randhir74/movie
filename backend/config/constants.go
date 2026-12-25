@@ -190,11 +190,23 @@ const (
 
 // Media — video posts (A2). Local storage + direct HTTP serving in dev; the
 // internal/media facade can later point at Cloudflare Stream, Cloudinary, etc.
+// The size limit and the resumable-upload lifetimes are read from config
+// (media.* in config/<env>.yml); the Default* values below apply when unset.
 const (
-	MaxVideoBytes           = 100 << 20 // 100 MB (generous for testing; tighten for prod)
+	DefaultMaxVideoBytes         = 500 << 20 // 500 MB — one limit for the single-POST and resumable paths
+	DefaultUploadTTLHours        = 24        // an unfinished resumable upload lives this long before the reaper collects it
+	DefaultReaperIntervalMinutes = 30        // how often the reaper scans for expired uploads
+
 	VideoFormField          = "video"
 	VideoKeyPrefix          = "videos/"           // storage key: videos/{userID}/{fileID}{ext}
 	VideoThumbnailKeyPrefix = "video-thumbnails/" // storage key: video-thumbnails/{userID}/{fileID}.jpg
+	PostPhotoKeyPrefix      = "post-photos/"      // storage key: post-photos/{userID}/{fileID}{ext}
+
+	// Multi-media posts: a post is an ordered gallery of 1..N items.
+	MaxPostMediaItems = 10  // most photos + videos in one post
+	MaxAltTextLength  = 300 // per-photo alt text
+	MaxPostTags       = 10  // most open topics (free-text tags) on one post
+	MaxTagLength      = 30  // longest normalized topic
 
 	MediaTypePhoto = "PHOTO"
 	MediaTypeVideo = "VIDEO"
@@ -209,4 +221,39 @@ const (
 	PublicationRemoved   = "REMOVED"
 
 	VisibilityPublic = "PUBLIC"
+)
+
+// Resumable / chunked upload (tus core 1.0). A client creates an upload session,
+// PATCHes chunks at the current byte offset, and finalizes it into a post. The
+// server's stored byte count (the temp file's size) is the source of truth for
+// where to resume.
+const (
+	UploadKeyPrefix = "uploads/" // temp chunk key under the (non-served) upload temp dir: uploads/{userID}/{id}
+
+	// DefaultUploadTempDir is where in-progress chunks are written when
+	// storage.temp_dir is not set. It is outside storage.local_dir on purpose, so
+	// partial uploads are never exposed by the /media static route.
+	DefaultUploadTempDir = "./upload-tmp"
+
+	// MaxConcurrentUploadsPerUser caps how many unfinished uploads one user may
+	// hold open, so nobody can open thousands of sessions to fill the disk.
+	MaxConcurrentUploadsPerUser = 3
+
+	// Upload session lifecycle.
+	UploadStatusInProgress = "IN_PROGRESS"
+	UploadStatusCompleted  = "COMPLETED"
+	UploadStatusAborted    = "ABORTED"
+	UploadStatusExpired    = "EXPIRED"
+
+	// tus protocol headers and values.
+	TusResumableVersion   = "1.0.0"
+	TusHeaderResumable    = "Tus-Resumable"
+	TusHeaderVersion      = "Tus-Version"
+	TusHeaderExtension    = "Tus-Extension"
+	TusHeaderMaxSize      = "Tus-Max-Size"
+	TusHeaderUploadOffset = "Upload-Offset"
+	TusHeaderUploadLength = "Upload-Length"
+	TusHeaderMetadata     = "Upload-Metadata"
+	TusContentType        = "application/offset+octet-stream"
+	TusExtensions         = "creation" // the tus extensions this server implements
 )
