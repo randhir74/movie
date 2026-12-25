@@ -74,3 +74,26 @@ func TestStoreRawRejectsTooLarge(t *testing.T) {
 		t.Errorf("err = %v, want ErrVideoTooLarge", err)
 	}
 }
+
+func TestDetectImageExtension(t *testing.T) {
+	cases := []struct {
+		name   string
+		header []byte
+		want   string
+		ok     bool
+	}{
+		{"jpeg", []byte{0xFF, 0xD8, 0xFF, 0xE0}, ".jpg", true},
+		{"png", []byte{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A}, ".png", true},
+		{"webp", append([]byte("RIFF\x00\x00\x00\x00"), []byte("WEBP")...), ".webp", true},
+		{"heic ftyp is rejected", append([]byte{0, 0, 0, 0x18}, []byte("ftypheic")...), "", false},
+		{"too short", []byte{0xFF}, "", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := detectImageExtension(tc.header)
+			if got != tc.want || ok != tc.ok {
+				t.Errorf("detectImageExtension = (%q,%v), want (%q,%v)", got, ok, tc.want, tc.ok)
+			}
+		})
+	}
+}

@@ -19,13 +19,35 @@ type Config struct {
 	JWT      *JWTConfig     `mapstructure:"jwt"`
 	Auth     AuthConfig     `mapstructure:"auth"`
 	Storage  StorageConfig  `mapstructure:"storage"`
+	Media    MediaConfig    `mapstructure:"media"`
 }
 
-// StorageConfig says where uploaded files (profile photos) are kept and the
-// public URL they are served from.
+// StorageConfig says where uploaded files (profile photos, finished videos) are
+// kept and the public URL they are served from. TempDir holds in-progress
+// resumable-upload chunks; it is deliberately outside LocalDir so partial
+// uploads are never served publicly.
 type StorageConfig struct {
 	LocalDir      string `mapstructure:"local_dir"`
 	PublicBaseURL string `mapstructure:"public_base_url"`
+	TempDir       string `mapstructure:"temp_dir"`
+}
+
+// MediaConfig holds the video size limit and the resumable-upload lifetimes.
+// Zero values fall back to the Default* constants in constants.go.
+type MediaConfig struct {
+	MaxVideoBytes         int64 `mapstructure:"max_video_bytes"`
+	UploadTTLHours        int   `mapstructure:"upload_ttl_hours"`
+	ReaperIntervalMinutes int   `mapstructure:"reaper_interval_minutes"`
+}
+
+// UploadTTL is how long an unfinished resumable upload lives before it may be reaped.
+func (m MediaConfig) UploadTTL() time.Duration {
+	return time.Duration(m.UploadTTLHours) * time.Hour
+}
+
+// ReaperInterval is how often the reaper scans for expired uploads.
+func (m MediaConfig) ReaperInterval() time.Duration {
+	return time.Duration(m.ReaperIntervalMinutes) * time.Minute
 }
 
 // AuthConfig holds the login settings that differ per environment.
@@ -205,6 +227,17 @@ func applyDefaults(cfg *Config) {
 	setDefault(&auth.SessionTTLHours, DefaultSessionTTLHours)
 	if len(auth.AllowedPhoneRegions) == 0 {
 		auth.AllowedPhoneRegions = []string{DefaultPhoneRegion}
+	}
+
+	media := &cfg.Media
+	if media.MaxVideoBytes == 0 {
+		media.MaxVideoBytes = DefaultMaxVideoBytes
+	}
+	setDefault(&media.UploadTTLHours, DefaultUploadTTLHours)
+	setDefault(&media.ReaperIntervalMinutes, DefaultReaperIntervalMinutes)
+
+	if cfg.Storage.TempDir == EmptyString {
+		cfg.Storage.TempDir = DefaultUploadTempDir
 	}
 }
 

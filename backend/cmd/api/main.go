@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -26,6 +27,10 @@ import (
 	postmodels "backend/internal/post/models"
 	postrepo "backend/internal/post/repository"
 	postservice "backend/internal/post/service"
+	uploadcontroller "backend/internal/upload/controller"
+	uploadmodels "backend/internal/upload/models"
+	uploadrepo "backend/internal/upload/repository"
+	uploadservice "backend/internal/upload/service"
 )
 
 // projectRoot walks up from CWD until it finds go.mod, returning that directory.
@@ -99,6 +104,10 @@ func main() {
 		&models.UserLanguage{},
 		&postmodels.Post{},
 		&postmodels.PostCategory{},
+		&postmodels.PostMedia{},
+		&postmodels.Tag{},
+		&postmodels.PostTag{},
+		&uploadmodels.UploadSession{},
 	); err != nil {
 		log.Fatalf("migration error: %v", err)
 	}
@@ -115,10 +124,16 @@ func main() {
 	}
 	defer rc.Close()
 
-	// File storage for profile photos
+	// File storage for profile photos and finished videos (served at /media).
 	files, err := storage.NewLocalStorage(fromProjectRoot(cfg.Storage.LocalDir), cfg.Storage.PublicBaseURL)
 	if err != nil {
 		log.Fatalf("storage error: %v", err)
+	}
+
+	// Separate, non-served store for in-progress resumable-upload chunks.
+	chunkedUploads, err := storage.NewLocalChunkedStore(fromProjectRoot(cfg.Storage.TempDir))
+	if err != nil {
+		log.Fatalf("upload temp storage error: %v", err)
 	}
 
 	// Repositories
@@ -150,10 +165,18 @@ func main() {
 	userController := controller.NewUserController(userService)
 	creatorController := controller.NewCreatorController(creatorService, socialProfileService, workLinkService)
 
-	videoMedia := media.NewLocalMedia(files, media.NewProcessor(), config.MaxVideoBytes)
+	videoMedia := media.NewLocalMedia(files, media.NewProcessor(), cfg.Media.MaxVideoBytes)
+	uploadRepo := uploadrepo.NewUploadRepository(db)
+	uploadService := uploadservice.NewUploadService(uploadRepo, chunkedUploads, cfg.Media.MaxVideoBytes, config.MaxPhotoBytes, cfg.Media.UploadTTL())
+	uploadController := uploadcontroller.NewUploadController(uploadService)
 	postRepo := postrepo.NewPostRepository(db)
-	postService := postservice.NewPostService(postRepo, videoMedia, userRepo)
-	postController := postcontroller.NewPostController(postService)
+	if backfilled, err := postRepo.BackfillPostMedia(ctx); err != nil {
+		log.Fatalf("post media backfill error: %v", err)
+	} else if backfilled > 0 {
+		log.Printf("backfilled %d existing post(s) into post_media", backfilled)
+	}
+	postService := postservice.NewPostService(postRepo, videoMedia, userRepo, uploadRepo, chunkedUploads)
+	postController := postcontroller.NewPostController(postService, cfg.Media.MaxVideoBytes)
 
 	// Auth middleware
 	requireSession := middleware.RequireSession(config.AppUserType, config.SessionCookie, sessionService)
@@ -186,8 +209,15 @@ func main() {
 		profiles := api.Group("/profiles", requireSession)
 		profiles.GET("/:username", userController.GetPublicProfile)
 
+		uploads := api.Group("/uploads", requireSession)
+		uploads.OPTIONS("", uploadController.Options)
+		uploads.POST("", uploadController.Create)
+		uploads.HEAD("/:id", uploadController.Head)
+		uploads.PATCH("/:id", uploadController.Patch)
+
 		posts := api.Group("/posts", requireSession)
 		posts.POST("", postController.CreatePost)
+		posts.POST("/from-uploads", postController.CreatePostFromUploads)
 		posts.GET("/:id", postController.GetPost)
 		posts.DELETE("/:id", postController.DeletePost)
 
@@ -202,8 +232,33 @@ func main() {
 		creators.DELETE("/me/work-links/:id", creatorController.DeleteWorkLink)
 	}
 
+	// Clean up abandoned resumable uploads on a background ticker, so partial
+	// chunk files and their rows don't accumulate and fill the disk.
+	go startUploadReaper(context.Background(), uploadService, cfg.Media.ReaperInterval())
+
 	log.Printf("starting server on :%s (env: %s)", cfg.Server.Port, cfg.Server.Env)
 	if err := r.Run(":" + cfg.Server.Port); err != nil {
 		log.Fatalf("server error: %v", err)
+	}
+}
+
+// startUploadReaper runs the upload reaper every interval until ctx is done.
+func startUploadReaper(ctx context.Context, uploads *uploadservice.UploadService, interval time.Duration) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			reaped, err := uploads.ReapExpired(ctx)
+			if err != nil {
+				log.Printf("upload reaper: %v", err)
+				continue
+			}
+			if reaped > 0 {
+				log.Printf("upload reaper: cleaned up %d abandoned upload(s)", reaped)
+			}
+		}
 	}
 }

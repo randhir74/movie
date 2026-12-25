@@ -17,8 +17,10 @@ async function loadPost(id: string): Promise<Post> {
   }
 }
 
-/** Loads one post for a signed-in user. Request-time: render inside <Suspense>. */
-export async function WatchGate({ id }: { id: string }) {
+/** Loads one post for a signed-in user. Renders inside <Suspense>, so it awaits
+ * the route params here (request-time data) rather than in the page body. */
+export async function WatchGate({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   await requireSession();
   const post = await loadPost(id);
   return <WatchPost initialPost={post} />;

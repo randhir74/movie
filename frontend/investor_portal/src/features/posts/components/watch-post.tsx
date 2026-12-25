@@ -1,24 +1,24 @@
 "use client";
 
-import { BadgeCheck, CircleAlert, Loader2 } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
 
 import { Badge } from "@filmxfund/shared/components/ui/badge";
-import { Notice } from "@filmxfund/shared/components/ui/notice";
 
 import { postsContent } from "../content";
 import { usePost } from "../hooks";
 import type { Post } from "../types";
+import { PostGallery } from "./post-gallery";
 
 const content = postsContent.watch;
 
-/** The watch view: video player (or a processing/failed state), author, caption. */
+/** The watch view: the media gallery (carousel), author, caption and crafts. */
 export function WatchPost({ initialPost }: { initialPost: Post }) {
   const { data: post } = usePost(initialPost.id, initialPost);
   const { author } = post;
 
   return (
     <article className="flex flex-col gap-4">
-      <Media post={post} />
+      <PostGallery media={post.media} />
 
       <div className="flex items-center gap-3">
         {author.photo_url ? (
@@ -53,42 +53,16 @@ export function WatchPost({ initialPost }: { initialPost: Post }) {
           ))}
         </div>
       )}
-    </article>
-  );
-}
 
-/** The video once ready, or a processing / failed placeholder while it is not. */
-function Media({ post }: { post: Post }) {
-  if (post.processing_status === "READY") {
-    return (
-      <video
-        controls
-        playsInline
-        poster={post.thumbnail_url || undefined}
-        className="aspect-video w-full rounded-lg border border-line bg-sunken"
-      >
-        <source src={post.media_url} />
-      </video>
-    );
-  }
-
-  if (post.processing_status === "FAILED") {
-    return (
-      <Notice tone="danger" icon={CircleAlert} role="alert">
-        {content.failed}
-      </Notice>
-    );
-  }
-
-  return (
-    <div className="relative flex aspect-video w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border border-line bg-sunken text-center">
-      {post.thumbnail_url && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={post.thumbnail_url} alt="" className="absolute inset-0 size-full object-cover opacity-30" />
+      {post.tags.length > 0 && (
+        <div className="flex flex-wrap gap-x-3 gap-y-1">
+          {post.tags.map((tag) => (
+            <span key={tag} className="type-label-s text-fg-subtle">
+              #{tag}
+            </span>
+          ))}
+        </div>
       )}
-      <Loader2 aria-hidden className="relative size-6 animate-spin text-gold" />
-      <p className="relative type-label text-fg">{content.processing}</p>
-      <p className="relative type-label-s text-fg-subtle">{content.processingHint}</p>
-    </div>
+    </article>
   );
 }

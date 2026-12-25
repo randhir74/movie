@@ -40,3 +40,9 @@ auth:
 storage:
   local_dir: $STORAGE_LOCAL_DIR
   public_base_url: $STORAGE_PUBLIC_BASE_URL
+  temp_dir: $STORAGE_TEMP_DIR               # in-progress resumable chunks (NOT served); defaults to ./upload-tmp
+
+media:
+  max_video_bytes: $MEDIA_MAX_VIDEO_BYTES                   # default 500 MB
+  upload_ttl_hours: $MEDIA_UPLOAD_TTL_HOURS                 # default 24
+  reaper_interval_minutes: $MEDIA_REAPER_INTERVAL_MINUTES   # default 30
